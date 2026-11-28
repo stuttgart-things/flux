@@ -5,18 +5,18 @@
   ],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
-  "prConcurrentLimit": 10,
+  "prConcurrentLimit": 20,
   "flux": {
-    "fileMatch": [
-      "\\.yaml$"
+    "managerFilePatterns": [
+      "/\\.yaml$/"
     ]
   },
   "customManagers": [
     {
       "customType": "regex",
       "description": "Update default values in Flux variable substitution OCI refs like ref.tag: ${VAR:-v1.2.3}",
-      "fileMatch": [
-        "\\.yaml$"
+      "managerFilePatterns": [
+        "/\\.yaml$/"
       ],
       "matchStrings": [
         "url:\\s*oci://(?<depName>[^\\s]+)\\s*\\n\\s*ref:\\s*\\n\\s*tag:\\s*\\$\\{[A-Z0-9_]+:-(?<currentValue>v?\\d+\\.\\d+\\.\\d+[^}]*)\\}"
@@ -27,8 +27,8 @@
     {
       "customType": "regex",
       "description": "Update the tag default on a Flux GitRepository that reads another repository at the application's own release tag, e.g. apps/tabletennis's `schmetterpause-policy` GitRepository. The oci:// manager above cannot see these \u2014 the url is an https git URL \u2014 so without this the tag is a THIRD copy of a version the other two managers keep moving, and it silently pins the release the policy was last read at.",
-      "fileMatch": [
-        "\\.yaml$"
+      "managerFilePatterns": [
+        "/\\.yaml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?(?: versioning=(?<versioning>\\S+))?\\s+tag:\\s*\"?\\$\\{[A-Z0-9_]+:-(?<currentValue>[^}]+)\\}\"?"
@@ -37,8 +37,8 @@
     {
       "customType": "regex",
       "description": "Update default image tags in Flux patches like image: ghcr.io/org/app:${VAR:-v1.2.3}",
-      "fileMatch": [
-        "\\.yaml$"
+      "managerFilePatterns": [
+        "/\\.yaml$/"
       ],
       "matchStrings": [
         "image:\\s*(?<depName>[^:$\\s]+):\\$\\{[A-Z0-9_]+:-(?<currentValue>v?\\d+\\.\\d+\\.\\d+[^}]*)\\}"
@@ -49,8 +49,8 @@
     {
       "customType": "regex",
       "description": "Update HelmRelease chart.spec.version defaults behind Flux variable substitution. The flux manager skips these as contains-variable, so the datasource/registry is supplied by a preceding renovate comment. The value may be QUOTED (`version: \"${VAR:-1.2.3}\"`): without the optional quotes this matched neither apps/openbao's base nor the flux-operator precondition, so renovate bumped only openbao's bundle copy and check-passthrough-defaults failed the PR.",
-      "fileMatch": [
-        "\\.yaml$"
+      "managerFilePatterns": [
+        "/\\.yaml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?(?: versioning=(?<versioning>\\S+))?\\s+version:\\s*\"?\\$\\{[A-Z0-9_]+:-(?<currentValue>[^}]+)\\}\"?"
@@ -59,8 +59,8 @@
     {
       "customType": "regex",
       "description": "Update chart-version defaults threaded into a bundle's child Kustomization, e.g. infra/platform's `CERT_MANAGER_VERSION: \"${CERT_MANAGER_VERSION:-v1.21.1}\"` inside postBuild.substitute. These are a second copy of the base's default (a child CR cannot inherit it \u2014 an empty substitute value renders as YAML null and the API server rejects the CR), so they must be bumped in the same PR as the base or the bundle silently pins the old version.",
-      "fileMatch": [
-        "\\.yaml$"
+      "managerFilePatterns": [
+        "/\\.yaml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?(?: versioning=(?<versioning>\\S+))?\\s+[A-Z0-9_]+:\\s*\"\\$\\{[A-Z0-9_]+:-(?<currentValue>[^}]+)\\}\""
@@ -69,8 +69,8 @@
     {
       "customType": "regex",
       "description": "Crossplane package refs written as a plain image:tag, e.g. `package: xpkg.crossplane.io/crossplane-contrib/function-kcl:v0.12.2`. No manager sees these: they are values inside a HelmRelease, not a container spec, so neither the flux manager nor the docker one picks them up and they simply never got updated.",
-      "fileMatch": [
-        "\\.yaml$"
+      "managerFilePatterns": [
+        "/\\.yaml$/"
       ],
       "matchStrings": [
         "package:\\s*(?<depName>(?:xpkg\\.[^:$\\s]+|ghcr\\.io/[^:$\\s]+)):(?<currentValue>v?\\d+\\.\\d+\\.\\d+[^\\s]*)\\s"
@@ -81,8 +81,8 @@
     {
       "customType": "regex",
       "description": "Crossplane package refs whose tag is a Flux substitution default, `package: ghcr.io/org/pkg:${VAR:-v1.2.3}` and the provider list entries `- xpkg.../provider-helm:${VAR:-v1.4.0}`. Same blind spot as above, plus the variable, which is why the generic image manager cannot match them either.",
-      "fileMatch": [
-        "\\.yaml$"
+      "managerFilePatterns": [
+        "/\\.yaml$/"
       ],
       "matchStrings": [
         "(?:package:|-)\\s*(?<depName>(?:xpkg\\.[^:$\\s]+|ghcr\\.io/[^:$\\s]+)):\\$\\{[A-Z0-9_]+:-(?<currentValue>v?\\d+\\.\\d+\\.\\d+[^}]*)\\}"
@@ -93,8 +93,8 @@
     {
       "customType": "regex",
       "description": "The machinery crossplane profile is GENERATED from a KCL catalog pinned as a Python constant in hack/gen-crossplane-profile.py. Nothing else in this repo reads that pin, so without this manager the catalog can move for the whole fleet while this bundle keeps rendering an older package set -- the exact drift the generator was written to end. NOTE: a bump here alone FAILS CI on purpose. The generated files have to be regenerated in the same PR (python3 hack/gen-crossplane-profile.py), which is what makes the package diff visible for review.",
-      "fileMatch": [
-        "^hack/gen-crossplane-profile\\.py$"
+      "managerFilePatterns": [
+        "/^hack/gen-crossplane-profile\\.py$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+CATALOG_VERSION\\s*=\\s*\"(?<currentValue>[^\"]+)\""
@@ -215,13 +215,14 @@
       "groupName": "{{{replace '-kustomize$' '' (replace '^ghcr\\.io/stuttgart-things/' '' depName)}}}"
     },
     {
-      "description": "Auto-merge patch and digest updates once CI passes \u2014 keeps low-risk bumps from piling up",
+      "description": "Auto-merge patch and digest updates once CI passes \u2014 keeps low-risk bumps from piling up. prPriority 5: under prConcurrentLimit these go first, so the auto-merged bumps clear the queue instead of waiting behind minors and majors.",
       "matchUpdateTypes": [
         "patch",
         "digest"
       ],
       "automerge": true,
-      "automergeType": "pr"
+      "automergeType": "pr",
+      "prPriority": 5
     },
     {
       "description": "Flag major updates for manual review; never auto-merge",
