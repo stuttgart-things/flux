@@ -316,7 +316,8 @@ spec:
 | `BACKSTAGE_RAG_PG_PORT` | `5432` | RAG database port |
 | `BACKSTAGE_RAG_PG_DATABASE` | `backstage_rag` | RAG database name |
 | `BACKSTAGE_RAG_PG_SECRET` | `rag-postgres-creds` | Secret with the RAG owner `username`/`password` |
-| `BACKSTAGE_LLM_BASE_URL` | `https://openrouter.ai/api/v1` | OpenAI-compatible endpoint for chat and embeddings (OpenRouter, Ollama `/v1`, vLLM, LiteLLM) |
+| `BACKSTAGE_LLM_BASE_URL` | `https://openrouter.ai/api/v1` | OpenAI-compatible endpoint for chat (OpenRouter, Ollama `/v1`, llama-server, vLLM, LiteLLM) |
+| `BACKSTAGE_LLM_EMBEDDINGS_BASE_URL` | `https://openrouter.ai/api/v1` | OpenAI-compatible endpoint for embeddings; set it whenever `BACKSTAGE_LLM_BASE_URL` points elsewhere than OpenRouter (it no longer follows the chat URL) |
 | `BACKSTAGE_LLM_MODEL` | three free models | Comma-separated chat models, most reliable first |
 | `BACKSTAGE_LLM_EMBEDDINGS_MODEL` | `nvidia/nemotron-3-embed-1b:free` | Embeddings model; changing it means re-indexing |
 | `BACKSTAGE_LLM_MAX_TOKENS` | `4000` | Max answer tokens |
@@ -399,7 +400,7 @@ and TechDocs pages to the LLM endpoint -- the content leaves the cluster. With
 the default free OpenRouter models it goes to third-party providers that may log
 prompts or train on them. Acceptable for public/demo content (`sthings-dev`);
 for internal documentation turn RAG-AI on only as a conscious decision, or point
-`BACKSTAGE_LLM_BASE_URL` at an endpoint you run (e.g. Ollama:
+`BACKSTAGE_LLM_BASE_URL` and `BACKSTAGE_LLM_EMBEDDINGS_BASE_URL` at an endpoint you run (e.g. Ollama:
 `http://ollama.<ns>.svc:11434/v1`, `BACKSTAGE_LLM_API_KEY` any non-empty value,
 then re-index after changing `BACKSTAGE_LLM_EMBEDDINGS_MODEL`).
 
