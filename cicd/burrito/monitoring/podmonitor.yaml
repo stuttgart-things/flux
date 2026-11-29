@@ -1,0 +1,19 @@
+---
+# The controller serves its metrics on :8080 (/metrics); the chart has no
+# Service for it, hence a PodMonitor. Needs the Prometheus Operator CRDs.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: burrito-controllers
+  namespace: ${BURRITO_NAMESPACE:-burrito-system}
+  labels:
+    app.kubernetes.io/part-of: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: controllers
+      app.kubernetes.io/part-of: burrito
+  podMetricsEndpoints:
+    - portNumber: 8080
+      path: /metrics
+      interval: 60s

@@ -1,0 +1,8 @@
+---
+# Opt-in: burrito -- Terraform/OpenTofu operator, here for scheduled plans
+# (drift detection, stuttgart-things#5099). Login: basic auth (Secret
+# burrito-admin-credentials) unless burrito-oidc is selected after it.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ks-burrito.yaml

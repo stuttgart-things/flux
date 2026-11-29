@@ -1,0 +1,40 @@
+# Substituted by the BUNDLE: the BURRITO_OIDC_* variables are read here and
+# never reach the child's substitute map. The claim key is a literal YAML key
+# in the values (requiredClaims.<claim>: [<role>]); the default argocd_roles
+# needs no quoting.
+- op: add
+  path: /spec/patches
+  value:
+    - target:
+        group: helm.toolkit.fluxcd.io
+        kind: HelmRelease
+        name: burrito
+      patch: |  # pragma: allowlist secret -- names a Secret, holds none
+        - op: add
+          path: /spec/values/config/burrito/server/basicAuth
+          value:
+            enabled: false
+        - op: add
+          path: /spec/values/config/burrito/server/oidc
+          value:
+            enabled: true
+            issuerUrl: "${BURRITO_OIDC_ISSUER:-https://set-BURRITO_OIDC_ISSUER.invalid}"
+            redirectUrl: "https://${BURRITO_HOSTNAME:-burrito}.${INFRA_DOMAIN:-set-INFRA_DOMAIN.invalid}/auth/callback"
+            scopes:
+              - openid
+              - profile
+              - email
+              - "${BURRITO_OIDC_SCOPES:-urn:zitadel:iam:org:projects:roles}"
+            requiredClaims:
+              ${BURRITO_OIDC_ROLES_CLAIM:-argocd_roles}:
+                - "${BURRITO_OIDC_ADMIN_ROLE:-argocd-admin}"
+        - op: add
+          path: /spec/values/config/burrito/server/session
+          value:
+            maxAge: 86400
+            secure: true
+        - op: add
+          path: /spec/values/server/deployment/envFrom
+          value:
+            - secretRef:
+                name: "${BURRITO_OIDC_SECRET:-burrito-oidc}"

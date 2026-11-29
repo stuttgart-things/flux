@@ -1,0 +1,92 @@
+---
+# burrito -- Terraform/OpenTofu operator (TerraformRepository/TerraformLayer),
+# used here for scheduled plans = drift detection (stuttgart-things#5099).
+#
+# Plans and logs go to an S3 bucket (MinIO), ENCRYPTED: a plan holds the
+# values it would write. The cluster supplies two Secrets in this namespace:
+#
+#   ${BURRITO_S3_SECRET}          AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+#                                 (a provider-minio User connection Secret as is)
+#   ${BURRITO_ENCRYPTION_SECRET}  BURRITO_DATASTORE_STORAGE_ENCRYPTION_KEY
+#                                 (any string; losing it only loses old plans)
+#
+# Tenants (the namespaces burrito watches, with their runner ServiceAccounts)
+# are the cluster's: a ConfigMap ${BURRITO_VALUES_CONFIGMAP}, key values.yaml,
+# with `tenants:` (chart values). Optional -- without it burrito watches nothing.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: burrito
+  namespace: ${BURRITO_NAMESPACE:-burrito-system}
+spec:
+  interval: 30m
+  timeout: 10m
+  chart:
+    spec:
+      chart: burrito
+      # renovate: datasource=docker depName=ghcr.io/padok-team/charts/burrito
+      version: ${BURRITO_VERSION:-0.15.0}
+      sourceRef:
+        kind: HelmRepository
+        name: padok
+        namespace: ${BURRITO_NAMESPACE:-burrito-system}
+      interval: 12h
+  valuesFrom:
+    - kind: ConfigMap
+      name: ${BURRITO_VALUES_CONFIGMAP:-burrito-values}
+      valuesKey: values.yaml
+      optional: true
+  values:
+    config:
+      burrito:
+        controller:
+          timers:
+            driftDetection: ${BURRITO_DRIFT_DETECTION_INTERVAL:-10m}
+        datastore:
+          storage:
+            encryption:
+              enabled: true
+            s3:
+              bucket: ${BURRITO_S3_BUCKET:-set-BURRITO_S3_BUCKET}
+              # MinIO serves buckets under the path, not as subdomains.
+              usePathStyle: true
+        server:
+          publicUrl: https://${BURRITO_HOSTNAME:-burrito}.${BURRITO_DOMAIN}
+    datastore:
+      deployment:
+        env:
+          - name: AWS_ENDPOINT_URL_S3
+            value: ${BURRITO_S3_ENDPOINT:-https://set-BURRITO_S3_ENDPOINT.invalid}
+          - name: AWS_REGION
+            value: ${BURRITO_S3_REGION:-us-east-1}
+          # The lab CA NEXT TO the image's public roots (Go reads every PEM in
+          # these dirs); SSL_CERT_FILE would replace them.
+          - name: SSL_CERT_DIR
+            value: /etc/ssl/certs:/etc/ssl/custom
+        envFrom:
+          - secretRef:
+              name: ${BURRITO_S3_SECRET:-burrito-s3}
+          - secretRef:
+              name: ${BURRITO_ENCRYPTION_SECRET:-burrito-encryption}
+        extraVolumes:
+          - name: trust-bundle
+            configMap:
+              name: ${BURRITO_CA_CONFIGMAP:-cluster-trust-bundle}
+        extraVolumeMounts:
+          - name: trust-bundle
+            mountPath: /etc/ssl/custom
+            readOnly: true
+    server:
+      deployment:
+        # The server talks to the OIDC issuer (burrito-oidc): same CA.
+        env:
+          - name: SSL_CERT_DIR
+            value: /etc/ssl/certs:/etc/ssl/custom
+        extraVolumes:
+          - name: trust-bundle
+            configMap:
+              name: ${BURRITO_CA_CONFIGMAP:-cluster-trust-bundle}
+        extraVolumeMounts:
+          - name: trust-bundle
+            mountPath: /etc/ssl/custom
+            readOnly: true

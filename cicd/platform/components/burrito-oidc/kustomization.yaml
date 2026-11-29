@@ -1,0 +1,36 @@
+---
+# Opt-in: burrito-oidc -- the burrito UI logs in through an OIDC provider
+# (ZITADEL) INSTEAD of basic auth (stuttgart-things#5099).
+#
+# An ADD-ON, not an alternative: REQUIRES ../burrito EARLIER in the same
+# spec.components list. The patch targets the Flux Kustomization `burrito`
+# and adds a HelmRelease patch to it; without ../burrito it matches nothing.
+#
+# Confidential client (code flow, the server holds the secret). BOTH client
+# ID and secret come from one Secret in BURRITO_NAMESPACE -- burrito reads any
+# config key from BURRITO_* env vars, and they win over the config file:
+#
+#   Secret ${BURRITO_OIDC_SECRET}  BURRITO_SERVER_OIDC_CLIENTID,
+#                                  BURRITO_SERVER_OIDC_CLIENTSECRET
+#
+# so a client created at runtime (a ZitadelOidcClient XR) needs no ID in git.
+#
+# Variables (bundle postBuild.substitute):
+#   BURRITO_OIDC_ISSUER        REQUIRED, the issuer as in the discovery document
+#   BURRITO_OIDC_SECRET        default burrito-oidc
+#   BURRITO_OIDC_ROLES_CLAIM   a LIST claim of role keys, default argocd_roles
+#                              (stuttgart-things' zitadel-config roots add it
+#                              with an action for the argocd project)
+#   BURRITO_OIDC_ADMIN_ROLE    a user needs this value in that claim, default
+#                              argocd-admin (burrito has no roles of its own:
+#                              whoever logs in sees and can trigger everything)
+#   BURRITO_OIDC_SCOPES        an additional scope, default the ZITADEL roles scope
+# The redirect URL is https://${BURRITO_HOSTNAME}.${INFRA_DOMAIN}/auth/callback.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+      name: burrito
+    path: patch-burrito.yaml
