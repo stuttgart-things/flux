@@ -63,6 +63,16 @@ spec:
       # would point the Bundle at a missing `cluster-ca-secret` and break it.
       TRUST_BUNDLE_EXTRA_CA_SECRET: "${TRUST_BUNDLE_EXTRA_CA_SECRET:-${CERT_MANAGER_CA_SECRET:-cluster-ca-secret}}" # pragma: allowlist secret
       TRUST_BUNDLE_EXTRA_CA_KEY: "${TRUST_BUNDLE_EXTRA_CA_KEY:-${TRUST_BUNDLE_CA_KEY:-ca.crt}}"
+      # First CA of the Rancher `tls-ca` Bundle. Set it to the Vault CA Secret
+      # (vault-pki-ca) on a cluster whose Rancher certificate comes from the
+      # Vault/OpenBao PKI: the bundle is then the long-lived root alone, so the
+      # cluster CA's renewal no longer changes Rancher's `cacerts` (agents pin
+      # its checksum, and rancher-webhook blocks the update for a release not
+      # named `rancher`, crash-looping Rancher). Unset = the cluster CA, as before.
+      # passthrough-override: the base falls back to TRUST_BUNDLE_CA_SECRET, which
+      # this Kustomization feeds from CERT_MANAGER_CA_SECRET -- so must the fallback here.
+      TRUST_BUNDLE_SECRET_CA_SECRET: "${TRUST_BUNDLE_SECRET_CA_SECRET:-${CERT_MANAGER_CA_SECRET:-cluster-ca-secret}}" # pragma: allowlist secret
+      TRUST_BUNDLE_SECRET_CA_KEY: "${TRUST_BUNDLE_SECRET_CA_KEY:-${TRUST_BUNDLE_CA_KEY:-ca.crt}}"
       TRUST_BUNDLE_SECRET_NAME: "${TRUST_BUNDLE_SECRET_NAME:-tls-ca}" # pragma: allowlist secret
       TRUST_BUNDLE_SECRET_TARGET_KEY: "${TRUST_BUNDLE_SECRET_TARGET_KEY:-cacerts.pem}"
       TRUST_BUNDLE_SECRET_NAMESPACE: "${TRUST_BUNDLE_SECRET_NAMESPACE:-cattle-system}"

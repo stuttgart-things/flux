@@ -9,6 +9,8 @@
 # single-node edge: `edge-ca` (its persistent root in ca.crt).
 # TRUST_BUNDLE_EXTRA_CA_SECRET adds ONE more CA Secret from the trust
 # namespace (the other lab's Vault root); unset, nothing changes.
+# TRUST_BUNDLE_SECRET_CA_SECRET picks the first CA of Rancher's `tls-ca`
+# Bundle; set it to the Vault CA Secret when Rancher's cert is Vault-issued.
 kind: AppProfile
 metadata:
   name: trust-manager
@@ -28,6 +30,8 @@ spec:
     TRUST_BUNDLE_VAULT_CA_KEY: {}
     TRUST_BUNDLE_EXTRA_CA_SECRET: {}
     TRUST_BUNDLE_EXTRA_CA_KEY: {}
+    TRUST_BUNDLE_SECRET_CA_SECRET: {}
+    TRUST_BUNDLE_SECRET_CA_KEY: {}
     TRUST_BUNDLE_SECRET_NAME: {}
     TRUST_BUNDLE_SECRET_TARGET_KEY: {}
     TRUST_BUNDLE_SECRET_NAMESPACE: {}
