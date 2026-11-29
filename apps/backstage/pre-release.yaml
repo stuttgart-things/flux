@@ -224,7 +224,11 @@ spec:
               # Free OpenRouter models allow 20 requests/minute.
               concurrencyLimit: 2
               openai:
-                openAiBaseUrl: ${BACKSTAGE_LLM_BASE_URL:-https://openrouter.ai/api/v1}
+                # Own variable, so chat and embeddings can live on different
+                # servers (e.g. llama-server for chat, Ollama for embeddings).
+                # A cluster that moves BACKSTAGE_LLM_BASE_URL off OpenRouter
+                # sets this one too.
+                openAiBaseUrl: ${BACKSTAGE_LLM_EMBEDDINGS_BASE_URL:-https://openrouter.ai/api/v1}
                 openAiApiKey: $${LLM_API_KEY:-}
                 # Changing the model changes the vector size: truncate the
                 # embeddings table and re-index afterwards.

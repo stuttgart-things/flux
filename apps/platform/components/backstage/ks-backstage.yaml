@@ -140,6 +140,7 @@ spec:
       BACKSTAGE_LLM_BASE_URL: "${BACKSTAGE_LLM_BASE_URL:-https://openrouter.ai/api/v1}"
       BACKSTAGE_LLM_MODEL: "${BACKSTAGE_LLM_MODEL:-nvidia/nemotron-3-super-120b-a12b:free,google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free}"
       BACKSTAGE_LLM_EMBEDDINGS_MODEL: "${BACKSTAGE_LLM_EMBEDDINGS_MODEL:-nvidia/nemotron-3-embed-1b:free}"
+      BACKSTAGE_LLM_EMBEDDINGS_BASE_URL: "${BACKSTAGE_LLM_EMBEDDINGS_BASE_URL:-https://openrouter.ai/api/v1}"
       # BACKSTAGE_RAG_PG_PORT and BACKSTAGE_LLM_MAX_TOKENS are deliberately NOT
       # threaded: ints, same reason as BACKSTAGE_REPLICAS. The base's defaults
       # (5432, 4000) stand.
