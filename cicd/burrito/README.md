@@ -54,16 +54,23 @@ spec:
       BURRITO_DRIFT_ALERT_FOR: 30m                            # burrito-monitoring
 ```
 
-Tenants, in the ConfigMap `burrito-values` (key `values.yaml`):
+Tenants, in the ConfigMap `burrito-values` (key `values.yaml`). The chart
+creates a runner ServiceAccount `burrito-runner` in every tenant; list
+`serviceAccounts` only for ADDITIONAL ones -- naming `burrito-runner` there
+fails the install ("already registered id ServiceAccount/burrito-runner"):
 
 ```yaml
 tenants:
   - namespace:
       create: true
       name: burrito-layers
-    serviceAccounts:
-      - name: burrito-runner
 ```
+
+S3 other than AWS (MinIO): the datastore sets
+`AWS_REQUEST_CHECKSUM_CALCULATION=when_required`. With the SDK default it
+streams uploads as aws-chunked, and MinIO refuses a chunk over 16 MiB -- the
+git bundle of a large repository is one (`chunk too big`, a 161 MB monorepo
+bundle on machinery-dev).
 
 A plan-only layer:
 
