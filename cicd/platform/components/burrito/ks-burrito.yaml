@@ -1,0 +1,91 @@
+---
+# burrito -> ./cicd/burrito, then its route -> ./cicd/burrito/httproute.
+#
+# dependsOn:
+#   cert-manager-install  the chart issues the datastore's TLS certificate
+#                         through cert-manager (its own Issuer)
+#   cilium-gateway        (route) a route whose parentRef does not resolve
+#                         sits at Accepted=False without explaining itself
+# The route comes LAST: Cilium resolves backendRefs once, a route applied
+# before the Service exists answers 500 forever.
+#
+# The cluster supplies, in BURRITO_NAMESPACE (see cicd/burrito/release.yaml):
+#   Secret ${BURRITO_S3_SECRET}          AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+#   Secret ${BURRITO_ENCRYPTION_SECRET}  BURRITO_DATASTORE_STORAGE_ENCRYPTION_KEY
+#   ConfigMap ${BURRITO_VALUES_CONFIGMAP} (optional) key values.yaml: tenants
+# Missing Secrets do not fail the apply: the datastore pod waits in
+# CreateContainerConfigError, which is where to look.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: burrito
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: cicd
+    kustomization.stuttgart-things.com/bundle: cicd-platform
+spec:
+  dependsOn:
+    - name: cert-manager-install
+  interval: 1h
+  retryInterval: 1m
+  timeout: 10m
+  force: false
+  prune: true
+  # Off switch. suspend STOPS RECONCILING, it does not uninstall. To remove
+  # burrito, delete this component from the consumer's spec.components list.
+  suspend: ${BURRITO_SUSPEND:-false}
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ${APPS_SOURCE:-flux-apps}
+  path: ./cicd/burrito
+  postBuild:
+    substitute:
+      BURRITO_NAMESPACE: "${BURRITO_NAMESPACE:-burrito-system}"
+      # renovate: datasource=docker depName=ghcr.io/padok-team/charts/burrito
+      BURRITO_VERSION: "${BURRITO_VERSION:-0.15.0}"
+      BURRITO_HOSTNAME: "${BURRITO_HOSTNAME:-burrito}"
+      BURRITO_DOMAIN: "${INFRA_DOMAIN:-set-INFRA_DOMAIN.invalid}"
+      BURRITO_DRIFT_DETECTION_INTERVAL: "${BURRITO_DRIFT_DETECTION_INTERVAL:-10m}"
+      # ---- datastore: S3 (MinIO) + encryption ---------------------------
+      BURRITO_S3_BUCKET: "${BURRITO_S3_BUCKET:-set-BURRITO_S3_BUCKET}" # REQUIRED
+      BURRITO_S3_ENDPOINT: "${BURRITO_S3_ENDPOINT:-https://set-BURRITO_S3_ENDPOINT.invalid}" # REQUIRED
+      BURRITO_S3_REGION: "${BURRITO_S3_REGION:-us-east-1}"
+      BURRITO_S3_SECRET: "${BURRITO_S3_SECRET:-burrito-s3}"
+      BURRITO_ENCRYPTION_SECRET: "${BURRITO_ENCRYPTION_SECRET:-burrito-encryption}"
+      # trust-manager's bundle: the lab CA for MinIO and the OIDC issuer.
+      BURRITO_CA_CONFIGMAP: "${BURRITO_CA_CONFIGMAP:-cluster-trust-bundle}"
+      BURRITO_VALUES_CONFIGMAP: "${BURRITO_VALUES_CONFIGMAP:-burrito-values}"
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: burrito-httproute
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: cicd
+    kustomization.stuttgart-things.com/bundle: cicd-platform
+spec:
+  dependsOn:
+    - name: burrito
+    - name: cilium-gateway
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: ${BURRITO_SUSPEND:-false}
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ${APPS_SOURCE:-flux-apps}
+  path: ./cicd/burrito/httproute
+  postBuild:
+    substitute:
+      BURRITO_NAMESPACE: "${BURRITO_NAMESPACE:-burrito-system}"
+      BURRITO_HOSTNAME: "${BURRITO_HOSTNAME:-burrito}"
+      BURRITO_DOMAIN: "${INFRA_DOMAIN:-set-INFRA_DOMAIN.invalid}"
+      GATEWAY_NAME: "${INFRA_GATEWAY_NAME:-cilium-gateway}"
+      GATEWAY_NAMESPACE: "${INFRA_GATEWAY_NAMESPACE:-default}"

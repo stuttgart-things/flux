@@ -1,0 +1,11 @@
+---
+# Opt-in: burrito-monitoring -- PodMonitor + PrometheusRule for burrito
+# (drift alert BurritoLayerDrift, stuttgart-things#5099).
+#
+# NEEDS ../burrito and kube-prometheus-stack (infra bundle): the Prometheus
+# Operator CRDs. Without them this Kustomization fails its dry-run -- which
+# is why it is a component of its own and not part of the burrito base.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ks-burrito-monitoring.yaml

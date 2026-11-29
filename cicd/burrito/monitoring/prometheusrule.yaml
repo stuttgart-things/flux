@@ -1,0 +1,53 @@
+---
+# Applied WITH postBuild: `{{ $$labels.x }}` is Flux's escape and renders as
+# `{{ $labels.x }}` for Prometheus; a single `$labels` would be substituted away.
+#
+# burrito_terraform_layer_status is 1 for the layer's CURRENT status:
+#   warning  plan or apply needed -- with autoApply false, a plan that is not
+#            empty stays here: that IS drift (or git not applied yet)
+#   error    plan failures, missing annotations, ...
+# `warning` is also the short PlanNeeded step of every drift run, hence `for`.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: burrito
+  namespace: ${BURRITO_NAMESPACE:-burrito-system}
+  labels:
+    app.kubernetes.io/part-of: kube-prometheus-stack
+spec:
+  groups:
+    - name: burrito
+      rules:
+        - alert: BurritoLayerDrift
+          expr: max by (namespace, layer_name, repository_name) (burrito_terraform_layer_status{status="warning"}) == 1
+          for: ${BURRITO_DRIFT_ALERT_FOR:-30m}
+          labels:
+            severity: warning
+          annotations:
+            summary: "burrito layer {{ $$labels.namespace }}/{{ $$labels.layer_name }} does not match git"
+            description: >-
+              The last plan of TerraformLayer {{ $$labels.namespace }}/{{ $$labels.layer_name }}
+              (repository {{ $$labels.repository_name }}) is not empty: the
+              infrastructure was changed outside git, or git is not applied yet.
+              Plan: kubectl -n {{ $$labels.namespace }} get tfl {{ $$labels.layer_name }}
+              (status.lastResult) or the burrito UI.
+        - alert: BurritoLayerError
+          expr: max by (namespace, layer_name, repository_name) (burrito_terraform_layer_status{status="error"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "burrito layer {{ $$labels.namespace }}/{{ $$labels.layer_name }} fails"
+            description: >-
+              TerraformLayer {{ $$labels.namespace }}/{{ $$labels.layer_name }}
+              is in error (plan failure, credentials, ...): drift is NOT being
+              checked for it. kubectl -n {{ $$labels.namespace }} get terraformruns
+        - alert: BurritoMetricsAbsent
+          expr: absent(up{namespace="${BURRITO_NAMESPACE:-burrito-system}", pod=~"burrito-controllers-.*"} == 1)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: burrito controller metrics are not scraped
+            description: >-
+              No scrape of burrito-controllers: the drift alerts above cannot fire.

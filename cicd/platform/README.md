@@ -29,6 +29,9 @@ cicd/platform/
     ├── dapr-workflows/       → ./apps/dapr/workflow-secrets  (needs dapr + external-secrets; brings its own Redis)
     ├── dapr-workflows-trigger/ → ./apps/dapr/root     (the BackstageTemplateRun RGD; needs kro + dapr-workflows)
     ├── komoplane/            → ./cicd/komoplane       (needs crossplane + cilium-gateway)
+    ├── burrito/              → ./cicd/burrito/…       (Terraform drift plans; needs cert-manager-install + cilium-gateway + 2 Secrets)
+    ├── burrito-oidc/         + OIDC login (ZITADEL) on burrito  (add-on: needs burrito earlier + a Secret)
+    ├── burrito-monitoring/   → ./cicd/burrito/monitoring  (PodMonitor + drift alert; needs burrito + kube-prometheus-stack)
     ├── claim-machinery-api/  → ./apps/claim-machinery-api    (needs cilium-gateway)
     └── clusterbook-operator/ → ./apps/clusterbook-operator
 ```
@@ -218,6 +221,52 @@ admin stays as emergency access.
   as `api.cabundle`; the chart's init container splits a multi-cert bundle
 
 UI login only: `kargo login --sso` would need a localhost redirect at the IdP.
+
+## Terraform drift detection: `burrito`, `burrito-oidc`, `burrito-monitoring`
+
+[burrito](https://github.com/padok-team/burrito) plans `TerraformLayer`s on a
+timer; with `remediationStrategy.autoApply: false` on the layers it never
+applies, so a layer whose plan is not empty stays in `ApplyNeeded`: drift
+(stuttgart-things#5099). Pre-1.0 upstream -- minor versions may break.
+
+```yaml
+  components:
+    - ../components/burrito
+    - ../components/burrito-oidc        # optional, after burrito
+    - ../components/burrito-monitoring  # optional, needs kube-prometheus-stack
+  postBuild:
+    substitute:
+      BURRITO_S3_BUCKET: burrito-<cluster>                      # REQUIRED
+      BURRITO_S3_ENDPOINT: https://artifacts.platform.example  # REQUIRED
+      BURRITO_OIDC_ISSUER: https://zitadel.example             # burrito-oidc
+      # BURRITO_DRIFT_DETECTION_INTERVAL: 10m
+      # BURRITO_DRIFT_ALERT_FOR: 30m
+```
+
+The cluster supplies, in `burrito-system`:
+
+| Object | Keys | For |
+|---|---|---|
+| Secret `burrito-s3` (`BURRITO_S3_SECRET`) | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | the datastore (plans, logs, repo bundles) -- a provider-minio User connection Secret fits as is |
+| Secret `burrito-encryption` (`BURRITO_ENCRYPTION_SECRET`) | `BURRITO_DATASTORE_STORAGE_ENCRYPTION_KEY` | AES-256 at rest; any string, losing it only loses old plans |
+| Secret `burrito-oidc` (`BURRITO_OIDC_SECRET`) | `BURRITO_SERVER_OIDC_CLIENTID`, `BURRITO_SERVER_OIDC_CLIENTSECRET` | burrito-oidc: both from the Secret, so a client created at runtime needs no ID in git |
+| ConfigMap `burrito-values` (`BURRITO_VALUES_CONFIGMAP`, optional) | `values.yaml` with chart `tenants:` | the namespaces burrito watches, with their runner ServiceAccounts |
+
+- **Datastore:** S3 with path-style addressing (MinIO), encryption always on;
+  the lab CA from `BURRITO_CA_CONFIGMAP` (default `cluster-trust-bundle`) is
+  added NEXT TO the public roots (`SSL_CERT_DIR`), for MinIO and the issuer.
+- **burrito-oidc:** basic auth off, OIDC on; `requiredClaims`
+  `BURRITO_OIDC_ROLES_CLAIM: [BURRITO_OIDC_ADMIN_ROLE]` (default
+  `argocd_roles: [argocd-admin]`). burrito has no roles: whoever passes sees
+  every layer and can trigger runs. Redirect `https://<host>/auth/callback`.
+- **burrito-monitoring:** PodMonitor on the controller (`:8080/metrics`, no
+  Service in the chart) and the alerts `BurritoLayerDrift`
+  (`burrito_terraform_layer_status{status="warning"}` for
+  `BURRITO_DRIFT_ALERT_FOR`, default 30m -- `warning` is also the short
+  PlanNeeded step of every run), `BurritoLayerError` and `BurritoMetricsAbsent`.
+- Without notifications of its own, the alert is burrito's only way out;
+  PR comments / commit statuses need GitHub App or token credentials on the
+  TerraformRepository (not with a deploy key).
 
 ## Login in front of the Argo Rollouts dashboard: `argo-rollouts-dashboard-oauth2-proxy`
 
