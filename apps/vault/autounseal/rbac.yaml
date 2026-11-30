@@ -1,0 +1,45 @@
+---
+# Namespaced RBAC for vault-autounseal (intern: #3944).
+#
+# The chart (0.5.3) ships a ClusterRole with get/list/watch/create/update/
+# patch/delete on secrets AND pods in EVERY namespace. The app
+# (pyToshka/vault-autounseal app.py) only ever calls, all in its own namespace:
+#   list_namespaced_pod            find the Vault pods (label selector)
+#   read_namespaced_secret         the unseal keys (vault-keys)
+#   create/delete_namespaced_secret  ONLY on a fresh init (initialized=false):
+#                                  it deletes vault-root-token + vault-keys
+#                                  and writes the new ones
+# release.yaml deletes the chart's ClusterRole/-Binding (postRenderers); this
+# Role replaces them. create stays allowed: without it a re-init after data
+# loss would unseal nothing and throw the new keys away. create cannot be
+# limited by resourceNames (the name is not known at authorization time).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vault-autounseal
+  namespace: ${VAULT_NAMESPACE:-vault}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["vault-keys", "vault-root-token"]
+    verbs: ["get", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vault-autounseal
+  namespace: ${VAULT_NAMESPACE:-vault}
+subjects:
+  - kind: ServiceAccount
+    name: vault-autounseal
+    namespace: ${VAULT_NAMESPACE:-vault}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vault-autounseal
