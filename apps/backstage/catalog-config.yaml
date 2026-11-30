@@ -13,8 +13,13 @@
 # namespace is created by this same Kustomization, so here it is always in
 # order.
 #
-# What is parameterised is the ORG the entities come from. The third location
-# is the monorepo's own catalog-info.yaml and is the same everywhere.
+# What is parameterised is the ORG the User/Group entities come from and the
+# catalog INDEX (backstage-resources services/<index>/catalog-index.yaml). The
+# index defaults to the org; instances that share an org but should see
+# different templates set BACKSTAGE_CATALOG_INDEX (LabUL and LabDA share the
+# sthings-dev users, but each loads its own index: sthings-labul,
+# sthings-labda; backstage-resources#92). The third location is the
+# monorepo's own catalog-info.yaml and is the same everywhere.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -33,7 +38,7 @@ data:
           rules:
             - allow: [User, Group]
         - type: url
-          target: https://github.com/stuttgart-things/backstage-resources/blob/main/services/${BACKSTAGE_CATALOG_ORG:-sthings-dev}/catalog-index.yaml
+          target: https://github.com/stuttgart-things/backstage-resources/blob/main/services/${BACKSTAGE_CATALOG_INDEX:-${BACKSTAGE_CATALOG_ORG:-sthings-dev}}/catalog-index.yaml
           rules:
             - allow: [Component, Location, System, API, Resource, Template]
         - type: url

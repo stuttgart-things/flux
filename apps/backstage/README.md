@@ -12,7 +12,7 @@ This Kustomize overlay creates four groups of resources in this order:
    - A Secret (`backstage-secrets`) containing all runtime env vars (URLs, GitHub credentials, backend secret)
 3. **release.yaml** - The main Backstage HelmRelease (`backstage-deployment`), which `dependsOn` the pre-release. Deploys the Backstage container with PostgreSQL, mounts the app-config ConfigMap, and injects secrets as environment variables
 4. **httproute.yaml** - A HelmRelease (`backstage-httproute`) using `sthings-cluster` to create a Gateway API HTTPRoute + ReferenceGrant for external access at `backstage.<DOMAIN>`
-5. **catalog-config.yaml** - The `backstage-catalog-config` ConfigMap mounted as `app-config.catalog.yaml`, pointing at the `${BACKSTAGE_CATALOG_ORG}` entity files
+5. **catalog-config.yaml** - The `backstage-catalog-config` ConfigMap mounted as `app-config.catalog.yaml`, pointing at the `${BACKSTAGE_CATALOG_ORG}` org file and the `${BACKSTAGE_CATALOG_INDEX}` catalog index (default: the org)
 
 ## Selecting it from the platform bundle
 
@@ -89,7 +89,10 @@ data:
 ### 4. Catalog Config ConfigMap — no longer required
 
 `catalog-config.yaml` above now ships this ConfigMap, with the org selected by
-`BACKSTAGE_CATALOG_ORG` (default `sthings-dev`). It was a prerequisite because
+`BACKSTAGE_CATALOG_ORG` (default `sthings-dev`) and the catalog index by
+`BACKSTAGE_CATALOG_INDEX` (default: the org). Set the index alone when
+instances share their users but not their templates, as LabUL
+(`sthings-labul`) and LabDA (`sthings-labda`) do. It was a prerequisite because
 the Deployment mounts it as a volume: absent, the pod stays in
 ContainerCreating while every HelmRelease and Kustomization reports Ready.
 
@@ -306,6 +309,8 @@ spec:
 | `BACKSTAGE_NODE_OPTIONS` | `--max-old-space-size=768 --no-node-snapshot` | V8 sizes its heap from the machine's physical memory, not from the cgroup limit, so a Node process on a 16 GB node grows past a 1Gi limit and is OOMKilled instead of collecting garbage. ~75% of the limit is the usual headroom. `--no-node-snapshot` is required by the scaffolder backend on Node 20+: without it every scaffolder template run and dry-run fails with "the scaffolder backend plugin requires that it be started with the --no-node-snapshot option". Override this variable only by keeping BOTH flags |
 | `BACKSTAGE_APP_TITLE` | `Stuttgart Things Backstage` | Title shown in the Backstage UI |
 | `BACKSTAGE_ORGANIZATION_NAME` | `stuttgart-things` | Organization name shown in UI |
+| `BACKSTAGE_CATALOG_ORG` | `sthings-dev` | Org whose User/Group entities the catalog loads (backstage-resources `org/<org>`); decides who can sign in |
+| `BACKSTAGE_CATALOG_INDEX` | *(the org)* | Catalog index the instance loads (backstage-resources `services/<index>/catalog-index.yaml`): templates and services. LabUL `sthings-labul`, LabDA `sthings-labda` |
 | `DOMAIN` | *(required)* | Cluster base domain (Backstage will be at `backstage.<DOMAIN>`) |
 | `GATEWAY_NAME` | *(required)* | Name of the existing Gateway API Gateway resource |
 | `GATEWAY_NAMESPACE` | `default` | Namespace of the Gateway resource |
