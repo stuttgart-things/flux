@@ -17,3 +17,16 @@ spec:
     - portNumber: 8080
       path: /metrics
       interval: 60s
+      # burrito labels each layer series with the LAYER's namespace; scraped
+      # without honorLabels, Prometheus moves that to exported_namespace and
+      # sets namespace to the pod's (burrito-system), so every alert read
+      # "burrito-system/<layer>" (stuttgart-things#5099). Put it back, only
+      # where burrito set one (controller-runtime series keep the pod's).
+      # Not honorLabels: that would also let the target override job/instance.
+      metricRelabelings:
+        - sourceLabels: [exported_namespace]
+          regex: (.+)
+          targetLabel: namespace
+          action: replace
+        - regex: exported_namespace
+          action: labeldrop
