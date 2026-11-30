@@ -20,3 +20,31 @@ spec:
     settings:
       vault_url: ${VAULT_AUTOUNSEAL_URL:-http://vault-server.vault.svc:8200}
       vault_label_selector: ${VAULT_AUTOUNSEAL_LABEL_SELECTOR:-app.kubernetes.io/component=server}
+  # intern: #3944 -- the chart's cluster-wide RBAC goes, rbac.yaml in
+  # this directory grants the same app the few namespaced calls it makes.
+  # And the image is pinned: the chart default is opennix/vault-autounseal:latest
+  # with pullPolicy Always, i.e. whatever upstream pushes runs next restart.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: ClusterRole
+              name: vault-autounseal
+            patch: |
+              $patch: delete
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: ClusterRole
+              metadata:
+                name: vault-autounseal
+          - target:
+              kind: ClusterRoleBinding
+              name: vault-autounseal
+            patch: |
+              $patch: delete
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: ClusterRoleBinding
+              metadata:
+                name: vault-autounseal
+        images:
+          - name: opennix/vault-autounseal
+            digest: ${VAULT_AUTOUNSEAL_IMAGE_DIGEST:-sha256:af6a7e6f9e16a8ee8a83cc233468d84a62639e1ff3afc0059108933257c460f2}

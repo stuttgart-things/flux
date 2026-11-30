@@ -58,6 +58,9 @@ Add a second Kustomization pointing to `./apps/vault/autounseal`.
 | `VAULT_AUTOUNSEAL_VERSION` | `0.5.3` | Chart version |
 | `VAULT_AUTOUNSEAL_URL` | `http://vault-server.vault.svc:8200` | Vault server URL |
 | `VAULT_AUTOUNSEAL_LABEL_SELECTOR` | `app.kubernetes.io/component=server` | Label selector for vault pods |
+| `VAULT_AUTOUNSEAL_IMAGE_DIGEST` | `sha256:af6a7e6f…c460f2` | Digest the image is pinned to (the chart default is `:latest` with `pullPolicy: Always`) |
+
+RBAC: the chart's cluster-wide ClusterRole (all verbs on `secrets` and `pods` in every namespace) is removed by a postRenderer; `rbac.yaml` grants a namespaced Role with what the app calls: `pods` get/list, `secrets` get/delete on `vault-keys`/`vault-root-token`, `secrets` create (fresh init only).
 
 ```bash
 kubectl apply -f - <<EOF
