@@ -27,7 +27,7 @@ spec:
   wait: true
   postBuild:
     substitute:
-      SOPS_OPERATOR_VERSION: v0.9.0
+      SOPS_OPERATOR_VERSION: v0.10.0
 EOF
 ```
 
@@ -35,7 +35,7 @@ EOF
 
 | Variable | Default | Description |
 |---|---|---|
-| `SOPS_OPERATOR_VERSION` | `v0.9.0` | Tag of the kustomize base — **keep the `v`** |
+| `SOPS_OPERATOR_VERSION` | `v0.10.0` | Tag of the kustomize base — **keep the `v`** |
 | `FLUX_NAMESPACE` | `flux-system` | Where the source and Kustomization live |
 | `FLUX_SOURCE_API_VERSION` | `v1` | `source.toolkit.fluxcd.io` version |
 
