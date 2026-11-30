@@ -107,6 +107,11 @@ spec:
       # github sign-in resolver matches a GitHub username against a User entity,
       # so this decides who can sign in, not just what is listed.
       BACKSTAGE_CATALOG_ORG: "${BACKSTAGE_CATALOG_ORG:-sthings-dev}"
+      # Which catalog index (backstage-resources services/<index>) the instance
+      # loads; defaults to the org. Lets instances with the same users see
+      # different templates (LabUL: sthings-labul, LabDA: sthings-labda;
+      # backstage-resources#92).
+      BACKSTAGE_CATALOG_INDEX: "${BACKSTAGE_CATALOG_INDEX:-${BACKSTAGE_CATALOG_ORG:-sthings-dev}}"
 
       # Guest sign-in (image >= v1.22.0). On by default, as in the image; a
       # production cluster sets BACKSTAGE_AUTH_GUEST_ENABLED: "false" -- and
