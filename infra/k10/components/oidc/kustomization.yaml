@@ -1,0 +1,12 @@
+---
+# OIDC login (e.g. ZITADEL) instead of token auth. K10 allows ONE auth mode,
+# so this switches token auth off.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - external-secret.yaml
+patches:
+  - path: release-patch.yaml
+    target:
+      kind: HelmRelease
+      name: k10

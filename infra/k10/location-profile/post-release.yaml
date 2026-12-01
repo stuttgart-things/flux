@@ -3,10 +3,10 @@
 #
 # Why a HelmRelease and not a plain manifest: the Profile CRD
 # (config.kio.kasten.io) is not in the K10 chart. K10 creates it at runtime,
-# after its pods are up. A Profile next to the HelmRelease would fail the
-# Kustomization's dry-run on a fresh cluster ("no matches for kind Profile")
-# and take K10 itself down with it. dependsOn holds this release until k10
-# is Ready.
+# after its pods are up, so a plain Profile fails the dry-run on a fresh
+# cluster ("no matches for kind Profile"). dependsOn holds this release until
+# k10 is Ready. The Secret must exist BEFORE this applies -- see
+# kustomization.yaml.
 #
 # StorageRepositories (repositories.kio.kasten.io) are NOT declared: K10
 # creates them itself from this Profile on the first backup/export, and they

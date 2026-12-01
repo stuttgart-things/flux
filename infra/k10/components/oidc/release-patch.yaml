@@ -1,0 +1,39 @@
+---
+# K10 impersonates the logged-in user against the Kubernetes API: its
+# dashboard shows what that user's RBAC allows. Username and groups are built
+# here the same way the apiserver's authentication config does it
+# (zitadel:<email>, zitadel:<role>), so the cluster's existing oidc-rbac
+# bindings apply unchanged.
+#
+# GROUPS NEED A FLAT LIST CLAIM. ZITADEL puts project roles into
+# urn:zitadel:iam:org:project:roles as an OBJECT ({"k8s-admin": {...}}); the
+# apiserver maps it with CEL, K10 cannot. A ZITADEL action has to copy the
+# role keys into a list claim -- K10_OIDC_GROUP_CLAIM names it. Without one a
+# user logs in with no groups and sees nothing.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: k10
+spec:
+  values:
+    auth:
+      tokenAuth:
+        enabled: false
+      oidcAuth:
+        enabled: true
+        providerURL: ${K10_OIDC_ISSUER_URL}
+        # The gateway URL, not the callback: K10 appends
+        # /k10/auth-svc/v0/oidc/redirect, which is what the IdP must allow.
+        redirectURL: https://${K10_HOSTNAME:-k10}.${DOMAIN}/
+        scopes: "${K10_OIDC_SCOPES:-openid profile email}"
+        prompt: "${K10_OIDC_PROMPT:-select_account}"
+        # Keys client-id / client-secret, from components/oidc/external-secret.yaml.
+        clientSecretName: k10-oidc-client
+        usernameClaim: "${K10_OIDC_USERNAME_CLAIM:-email}"
+        # Literals, not ${VAR:-zitadel:}: kustomize drops the quotes around a
+        # substitution, and the bare `zitadel:` it leaves behind is invalid
+        # YAML after envsubst. Patch the HelmRelease for another prefix.
+        usernamePrefix: "zitadel:"
+        groupClaim: "${K10_OIDC_GROUP_CLAIM:-kubernetes_groups}"
+        groupPrefix: "zitadel:"
+        sessionDuration: "${K10_OIDC_SESSION_DURATION:-8h}"

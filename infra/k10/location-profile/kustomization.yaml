@@ -1,0 +1,11 @@
+---
+# The S3 Location Profile as its OWN Flux Kustomization (path
+# ./infra/k10/location-profile), not a component of ./infra/k10: K10
+# validates a Profile once, when it appears, and never again. If the Secret
+# ${K10_PROFILE_SECRET:-k10-s3-secret} is not there yet, the Profile stays
+# Failed ("secrets not found") after the Secret arrives. So the consumer
+# orders it: k10 -> the Secret -> this, by dependsOn.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - post-release.yaml
