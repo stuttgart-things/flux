@@ -1,0 +1,40 @@
+---
+# Why a separate HelmRelease and not the chart's volumeSnapshotClass.create:
+# csi-driver-nfs ships the snapshot CRDs in templates/, not crds/. On a fresh
+# cluster Helm cannot map kind VolumeSnapshotClass before those CRDs exist and
+# the install fails. dependsOn holds this until nfs-csi (and its CRDs) is Ready.
+#
+# The k10.kasten.io/is-snapshot-class annotation tells Kasten K10 to use this
+# class for nfs.csi.k8s.io volumes; it is inert without K10.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nfs-csi-snapshot-class
+  namespace: ${NFS_CSI_NAMESPACE:-kube-system}
+spec:
+  interval: 30m
+  dependsOn:
+    - name: nfs-csi
+      namespace: ${NFS_CSI_NAMESPACE:-kube-system}
+  chart:
+    spec:
+      chart: sthings-cluster
+      version: 0.3.20
+      sourceRef:
+        kind: HelmRepository
+        name: stuttgart-things
+        namespace: ${NFS_CSI_NAMESPACE:-kube-system}
+      interval: 12h
+  values:
+    customresources:
+      nfs-csi-snapshot-class:
+        apiVersion: snapshot.storage.k8s.io/v1
+        kind: VolumeSnapshotClass
+        metadata:
+          name: ${NFS_CSI_SNAPSHOT_CLASS_NAME:-csi-nfs-snapclass}
+          annotations:
+            k10.kasten.io/is-snapshot-class: "true"
+        driver: nfs.csi.k8s.io
+        # Delete removes the snapshot archive on the NFS share with the
+        # VolumeSnapshot; Retain keeps it.
+        deletionPolicy: ${NFS_CSI_SNAPSHOT_DELETION_POLICY:-Delete}

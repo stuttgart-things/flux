@@ -53,6 +53,33 @@ spec:
 EOF
 ```
 
+## COMPONENTS
+
+| Component | What it adds |
+|---|---|
+| `components/snapshot-class` | VolumeSnapshotClass `csi-nfs-snapclass` (driver `nfs.csi.k8s.io`, annotated `k10.kasten.io/is-snapshot-class: "true"`) for CSI snapshots, e.g. Kasten K10 |
+
+```yaml
+  path: ./infra/nfs-csi
+  components:
+    - components/snapshot-class
+  postBuild:
+    substitute:
+      NFS_CSI_ENABLE_CRDS: "true"   # only if the cluster has no snapshot CRDs yet
+```
+
+| Variable | Default | Description |
+|---|---|---|
+| `NFS_CSI_SNAPSHOT_CLASS_NAME` | `csi-nfs-snapclass` | Name of the VolumeSnapshotClass |
+| `NFS_CSI_SNAPSHOT_DELETION_POLICY` | `Delete` | `Delete` removes the snapshot archive on the share, `Retain` keeps it |
+
+The class comes from its own HelmRelease (`nfs-csi-snapshot-class`, `dependsOn: nfs-csi`), not
+from the chart's `volumeSnapshotClass.create`: the chart ships the snapshot CRDs in `templates/`,
+so on a fresh cluster Helm cannot map the kind before they exist. An NFS snapshot is a `.tar.gz`
+of the volume's directory on the same share.
+
+Check: `kubectl get volumesnapshotclass`
+
 ## TESTING
 
 After deploying, verify the NFS CSI StorageClasses are available and functional:
