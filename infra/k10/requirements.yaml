@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${K10_NAMESPACE:-kasten-io}
+  labels:
+    toolkit.fluxcd.io/tenant: sthings-team
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: kasten
+  namespace: ${K10_NAMESPACE:-kasten-io}
+spec:
+  interval: 1h
+  url: https://charts.kasten.io

@@ -1,0 +1,12 @@
+---
+# Source for the sthings-cluster chart post-release.yaml renders the Profile
+# with. Lives with this component because only the Profile needs it.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: stuttgart-things
+  namespace: ${K10_NAMESPACE:-kasten-io}
+spec:
+  type: oci
+  interval: 1h
+  url: oci://ghcr.io/stuttgart-things

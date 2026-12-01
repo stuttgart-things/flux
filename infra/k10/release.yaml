@@ -1,0 +1,61 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  # The release name is also K10's URL prefix: the gateway serves the
+  # dashboard under /<release name>/ (k10.prefixPath in the chart).
+  # components/httproute routes /k10 -- rename this and the route breaks.
+  name: k10
+  namespace: ${K10_NAMESPACE:-kasten-io}
+spec:
+  interval: 30m
+  # K10 starts ~20 Deployments; the first install pulls every image.
+  timeout: 15m
+  chart:
+    spec:
+      chart: k10
+      # renovate: datasource=helm depName=k10 registryUrl=https://charts.kasten.io
+      version: ${K10_VERSION:-9.0.12}
+      sourceRef:
+        kind: HelmRepository
+        name: kasten
+        namespace: ${K10_NAMESPACE:-kasten-io}
+      interval: 12h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # Shown in the dashboard and used in multi-cluster setups.
+    clusterName: "${K10_CLUSTER_NAME:-}"
+    # Accepting the EULA here skips the dialog on first login. The chart then
+    # REQUIRES company and email (install fails on "eula.company is required
+    # field if eula is accepted"), so all three move together.
+    eula:
+      accept: ${K10_EULA_ACCEPT:-false}
+      company: "${K10_EULA_COMPANY:-}"
+      email: "${K10_EULA_EMAIL:-}"
+    # The chart has no Gateway API support; components/httproute provides the
+    # route. The OpenShift Route and the Ingress stay off.
+    ingress:
+      create: false
+    route:
+      enabled: false
+    # Without any auth mode the dashboard is open to anyone who reaches the
+    # route. Token auth (paste a ServiceAccount token) is the default here
+    # because it needs nothing else; for OIDC (ZITADEL) set
+    # K10_TOKEN_AUTH_ENABLED: "false" and configure auth.oidcAuth through a
+    # HelmRelease patch.
+    auth:
+      tokenAuth:
+        enabled: ${K10_TOKEN_AUTH_ENABLED:-true}
+    # CA bundle for an S3 endpoint with a lab certificate (MinIO behind the
+    # cluster CA). Empty = system CAs only. A NAMED ConfigMap that does not
+    # exist keeps the K10 pods in ContainerCreating -- set it only once
+    # trust-manager publishes the bundle to this namespace. The key defaults
+    # to trust-manager's target key.
+    cacertconfigmap:
+      name: "${K10_CA_CERT_CONFIGMAP:-}"
+      key: "${K10_CA_CERT_KEY:-trust-bundle.pem}"

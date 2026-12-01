@@ -41,6 +41,7 @@ nav:
       - Overview: infra/index.md
       - cert-manager: infra/cert-manager.md
       - Cilium: infra/cilium.md
+      - Kasten K10: infra/k10.md
       - NFS CSI Driver: infra/nfs-csi.md
       - OpenEBS: infra/openebs.md
       - Prometheus: infra/prometheus.md
