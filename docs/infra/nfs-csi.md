@@ -86,6 +86,11 @@ spec:
   dependsOn:
     - name: nfs-csi
   path: ./infra/nfs-csi/snapshot-class
+  # postBuild is required even with defaults only: without it Flux does not
+  # substitute and ${NFS_CSI_SNAPSHOT_CLASS_NAME:-...} stays literal.
+  postBuild:
+    substitute:
+      NFS_CSI_SNAPSHOT_CLASS_NAME: csi-nfs-snapclass
   # sourceRef, interval, prune, wait as usual
 ```
 
