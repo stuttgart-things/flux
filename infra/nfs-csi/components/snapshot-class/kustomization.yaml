@@ -1,0 +1,9 @@
+---
+# A VolumeSnapshotClass for nfs.csi.k8s.io, so CSI snapshots (VolumeSnapshot)
+# work -- e.g. for Kasten K10 or Velero CSI backups. Needs the snapshot CRDs
+# and controller: NFS_CSI_ENABLE_SNAPSHOTTER=true (default) plus
+# NFS_CSI_ENABLE_CRDS=true on a cluster that has no snapshot CRDs yet.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - snapshot-class.yaml
