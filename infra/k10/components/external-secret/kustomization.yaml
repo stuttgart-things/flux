@@ -1,0 +1,8 @@
+---
+# The Location Profile's S3 credentials from Vault/OpenBao via ESO. Optional:
+# without it, provide the Secret ${K10_PROFILE_SECRET:-k10-s3-secret}
+# (type secrets.kanister.io/aws) any other way, e.g. SOPS in the cluster repo.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - external-secret.yaml
