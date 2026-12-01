@@ -220,7 +220,12 @@ admin stays as emergency access.
 - the issuer's CA: `KARGO_OIDC_CA_CONFIGMAP` (default `cluster-trust-bundle`)
   as `api.cabundle`; the chart's init container splits a multi-cert bundle
 
-UI login only: `kargo login --sso` would need a localhost redirect at the IdP.
+CLI login (`kargo login --sso`): the CLI redirects to
+`http://localhost:<port>/auth/callback`, which ZITADEL accepts only from a
+native client. Set `KARGO_OIDC_CLI_CLIENT_ID` to such a client (native, auth
+method none, redirect with a pinned port, e.g. 18080) and log in with
+`kargo login <url> --sso --port 18080` (stuttgart-things#5240). Unset, the
+value stays empty and nothing changes.
 
 ## Terraform drift detection: `burrito`, `burrito-oidc`, `burrito-monitoring`
 
