@@ -45,9 +45,8 @@ spec:
       enabled: false
     # Without any auth mode the dashboard is open to anyone who reaches the
     # route. Token auth (paste a ServiceAccount token) is the default here
-    # because it needs nothing else; for OIDC (ZITADEL) set
-    # K10_TOKEN_AUTH_ENABLED: "false" and configure auth.oidcAuth through a
-    # HelmRelease patch.
+    # because it needs nothing else. components/oidc switches it off and
+    # logs in through OIDC (ZITADEL) instead.
     auth:
       tokenAuth:
         enabled: ${K10_TOKEN_AUTH_ENABLED:-true}

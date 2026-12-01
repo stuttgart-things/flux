@@ -1,34 +1,64 @@
 ---
+# The dashboard's HTTPRoute, rendered by a HelmRelease that waits for k10.
+#
+# Why not a plain HTTPRoute next to the K10 HelmRelease: it reaches the
+# Gateway before the chart has created Service `gateway`. Cilium then marks
+# the route ResolvedRefs=False / BackendNotFound and does NOT re-resolve when
+# the Service appears -- Envoy answers 500 until the route is touched
+# (seen on oidc-test1, 2026-12-01).
+#
 # K10 has no login page at /: the gateway serves everything under
 # /<release name>/ (here /k10/). The first rule sends a bare hostname there,
 # the second hands /k10 to the gateway Service (port 80 -> 8000).
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
-  name: k10
+  name: k10-httproute
   namespace: ${K10_NAMESPACE:-kasten-io}
 spec:
-  parentRefs:
-    - name: ${GATEWAY_NAME}
-      namespace: ${GATEWAY_NAMESPACE:-default}
-  hostnames:
-    - "${K10_HOSTNAME:-k10}.${DOMAIN}"
-  rules:
-    - matches:
-        - path:
-            type: Exact
-            value: /
-      filters:
-        - type: RequestRedirect
-          requestRedirect:
-            path:
-              type: ReplaceFullPath
-              replaceFullPath: /k10/
-            statusCode: 302
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /k10
-      backendRefs:
-        - name: gateway
-          port: 80
+  interval: 30m
+  dependsOn:
+    - name: k10
+      namespace: ${K10_NAMESPACE:-kasten-io}
+  chart:
+    spec:
+      chart: sthings-cluster
+      version: 0.3.20
+      sourceRef:
+        kind: HelmRepository
+        name: stuttgart-things
+        namespace: ${K10_NAMESPACE:-kasten-io}
+      interval: 12h
+  values:
+    customresources:
+      k10-httproute:
+        apiVersion: gateway.networking.k8s.io/v1
+        kind: HTTPRoute
+        metadata:
+          name: k10
+          namespace: ${K10_NAMESPACE:-kasten-io}
+        spec:
+          parentRefs:
+            - name: ${GATEWAY_NAME}
+              namespace: ${GATEWAY_NAMESPACE:-default}
+          hostnames:
+            - "${K10_HOSTNAME:-k10}.${DOMAIN}"
+          rules:
+            - matches:
+                - path:
+                    type: Exact
+                    value: /
+              filters:
+                - type: RequestRedirect
+                  requestRedirect:
+                    path:
+                      type: ReplaceFullPath
+                      replaceFullPath: /k10/
+                    statusCode: 302
+            - matches:
+                - path:
+                    type: PathPrefix
+                    value: /k10
+              backendRefs:
+                - name: gateway
+                  port: 80

@@ -5,10 +5,11 @@ Kubernetes-native backup/restore with a dashboard.
 
 | Path | What |
 |---|---|
-| `./infra/k10` | Namespace, HelmRepository, HelmRelease `k10` |
-| `components/httproute` | Gateway API `HTTPRoute` for the dashboard (the chart has none) |
-| `components/location-profile` | S3 **Location Profile** (expects the Secret `K10_PROFILE_SECRET`) |
-| `components/external-secret` | That Secret via ESO from Vault/OpenBao. Leave it out and provide the Secret yourself (e.g. SOPS) |
+| `./infra/k10` | Namespace, HelmRepositories, HelmRelease `k10` (token login) |
+| `components/httproute` | Gateway API `HTTPRoute` for the dashboard (the chart has none), via a HelmRelease after `k10` |
+| `components/oidc` | OIDC login (e.g. ZITADEL) instead of token auth, client via ESO |
+| `components/external-secret` | The Location Profile's S3 Secret via ESO. Leave it out and provide the Secret yourself (e.g. SOPS) |
+| `./infra/k10/location-profile` | S3 **Location Profile**, a **separate Kustomization** applied after the Secret (see below) |
 
 ## Usage
 
@@ -20,32 +21,48 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1h
-  timeout: 15m
+  timeout: 20m
   path: ./infra/k10
   components:
     - components/httproute
-    - components/location-profile
+    - components/oidc
     - components/external-secret
-  sourceRef:
-    kind: GitRepository
-    name: flux-infra
+  sourceRef: { kind: GitRepository, name: flux-infra }
+  prune: true
+  wait: true            # also waits for the ExternalSecrets
+  postBuild:
+    substitute:
+      K10_CLUSTER_NAME: my-cluster
+      GATEWAY_NAME: cilium-gateway
+      DOMAIN: my-cluster.example.com
+      K10_CA_CERT_CONFIGMAP: cluster-trust-bundle
+      K10_OIDC_ISSUER_URL: https://zitadel.example.com
+      K10_OIDC_ESO_SECRET_PATH: oidc-my-cluster-k10
+      K10_ESO_SECRET_STORE_NAME: vault-my-cluster
+      K10_ESO_SECRET_PATH: k10
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: k10-location-profile
+  namespace: flux-system
+spec:
+  interval: 1h
+  timeout: 5m
+  dependsOn:
+    - name: k10        # with SOPS instead of ESO: the Kustomization of the Secret
+  path: ./infra/k10/location-profile
+  sourceRef: { kind: GitRepository, name: flux-infra }
   prune: true
   wait: true
   postBuild:
     substitute:
-      K10_CLUSTER_NAME: labul-app-dev
-      GATEWAY_NAME: cilium-gateway
-      GATEWAY_NAMESPACE: default
-      DOMAIN: app-dev.example.com
-      K10_HOSTNAME: k10
-      K10_PROFILE_BUCKET: k10
+      K10_PROFILE_BUCKET: k10-my-cluster
       K10_PROFILE_S3_ENDPOINT: https://minio.example.com
-      K10_ESO_SECRET_STORE_NAME: openbao-cluster
-      K10_ESO_SECRET_PATH: k10
 ```
 
 Dashboard: `https://<K10_HOSTNAME>.<DOMAIN>/k10/` (`/` redirects there). With
-the default token auth, log in with a ServiceAccount token, e.g.
+token auth (no `components/oidc`), log in with a ServiceAccount token, e.g.
 `kubectl -n kasten-io create token k10-k10 --duration=24h`.
 
 ## Variables
@@ -60,6 +77,13 @@ the default token auth, log in with a ServiceAccount token, e.g.
 | `K10_CA_CERT_CONFIGMAP` / `K10_CA_CERT_KEY` | `""` / `trust-bundle.pem` | CA bundle for an S3 endpoint with a lab cert. The ConfigMap must exist, or the pods do not start |
 | `GATEWAY_NAME` / `GATEWAY_NAMESPACE` | — / `default` | *httproute:* parent Gateway |
 | `K10_HOSTNAME` / `DOMAIN` | `k10` / — | *httproute:* host `<K10_HOSTNAME>.<DOMAIN>` |
+| `K10_OIDC_ISSUER_URL` | — | *oidc:* issuer (ZITADEL URL) |
+| `K10_OIDC_ESO_SECRET_PATH` | — | *oidc:* entry holding `client_id` / `client_secret` |
+| `K10_OIDC_CLIENT_ID_PROPERTY` / `_SECRET_PROPERTY` | `client_id` / `client_secret` | *oidc:* properties in the entry |
+| `K10_OIDC_SCOPES` | `openid profile email` | *oidc:* scopes |
+| `K10_OIDC_USERNAME_CLAIM` | `email` | *oidc:* username claim, prefixed `zitadel:` (as the apiserver does) |
+| `K10_OIDC_GROUP_CLAIM` | `kubernetes_groups` | *oidc:* a **list** claim of the roles, prefixed `zitadel:`. ZITADEL's own roles claim is an object K10 cannot read; a ZITADEL action has to provide this one |
+| `K10_OIDC_SESSION_DURATION` / `K10_OIDC_PROMPT` | `8h` / `select_account` | *oidc:* session length, login prompt |
 | `K10_PROFILE_NAME` | `s3` | *location-profile:* Profile name |
 | `K10_PROFILE_BUCKET` | — | *location-profile:* bucket (must exist) |
 | `K10_PROFILE_S3_ENDPOINT` | — | *location-profile:* S3 endpoint (MinIO URL) |
@@ -71,23 +95,28 @@ the default token auth, log in with a ServiceAccount token, e.g.
 | `K10_ESO_ACCESS_KEY_PROPERTY` / `_SECRET_KEY_PROPERTY` | `access_key` / `secret_key` | *external-secret:* properties in the entry |
 | `K10_ESO_REFRESH_INTERVAL` | `1h` | *external-secret:* ESO refresh |
 
-## Location Profile and StorageRepository
+## Ordering (both seen on the first deployment, oidc-test1)
 
-- The Profile CRD (`config.kio.kasten.io`) is **not** in the chart; K10 creates
-  it at runtime. So the Profile is rendered by a second HelmRelease
-  (`k10-location-profile`, `sthings-cluster` chart) with `dependsOn: k10`. A
-  plain manifest in this Kustomization would fail its dry-run on a fresh cluster
-  and block K10 itself.
-- **StorageRepositories** (`repositories.kio.kasten.io`, aggregated API) are
-  created by K10 from the Profile on the first backup/export. The API cannot
-  create them, so they are not declared here.
-- K10 validates a Profile asynchronously. A Ready HelmRelease does not mean the
-  bucket is reachable. Check it with:
+- **HTTPRoute after the Service.** A route that reaches Cilium before Service
+  `gateway` exists stays `ResolvedRefs=False / BackendNotFound` and is not
+  re-resolved later: Envoy answers 500. `components/httproute` therefore renders
+  the route from a HelmRelease with `dependsOn: k10`.
+- **Profile after its Secret.** K10 validates a Profile once, when it appears.
+  If the Secret is missing then, the Profile stays `Failed` ("secrets not
+  found") after the Secret arrives. `./infra/k10/location-profile` is
+  therefore its own Kustomization, ordered after the Secret by `dependsOn`. To
+  repair a Profile that failed: delete it and
+  `flux reconcile hr k10-location-profile -n kasten-io --force`.
+- The Profile CRD (`config.kio.kasten.io`) is not in the chart; K10 creates it
+  at runtime, so the Profile comes from a HelmRelease (`sthings-cluster`) with
+  `dependsOn: k10`.
+- **StorageRepositories** (`repositories.kio.kasten.io`) are created by K10
+  from the Profile on the first backup/export, and cannot be declared.
 
-  ```bash
-  kubectl get profiles.config.kio.kasten.io -n kasten-io          # VALIDATION Success|Failed
-  kubectl get storagerepositories.repositories.kio.kasten.io -n kasten-io
-  ```
+```bash
+kubectl get profiles.config.kio.kasten.io -n kasten-io          # STATUS Success|Failed
+kubectl get storagerepositories.repositories.kio.kasten.io -n kasten-io
+```
 
 The S3 user needs the same bucket-scoped policy as `infra/velero` (see its
 README), on its own bucket.

@@ -1,6 +1,7 @@
 ---
-# Source for the sthings-cluster chart post-release.yaml renders the Profile
-# with. Lives with this component because only the Profile needs it.
+# Source for the sthings-cluster chart, which renders what has to come AFTER
+# K10 is up: the HTTPRoute (components/httproute) and the Location Profile
+# (./location-profile).
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
