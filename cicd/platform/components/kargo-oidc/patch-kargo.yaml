@@ -23,6 +23,7 @@
             enabled: true
             issuerURL: "${KARGO_OIDC_ISSUER:-https://set-KARGO_OIDC_ISSUER.invalid}"
             clientID: "${KARGO_OIDC_CLIENT_ID:-set-KARGO_OIDC_CLIENT_ID}"
+            cliClientID: "${KARGO_OIDC_CLI_CLIENT_ID:-}"
             usernameClaim: email
             additionalScopes:
               - "${KARGO_OIDC_SCOPES:-urn:zitadel:iam:org:projects:roles}"

@@ -15,6 +15,10 @@
 #   KARGO_OIDC_ISSUER         REQUIRED, the issuer as in the discovery document
 #   KARGO_OIDC_CLIENT_ID      REQUIRED (ZITADEL: digits only -- stays quoted
 #                             inside the block scalar)
+#   KARGO_OIDC_CLI_CLIENT_ID  optional: a NATIVE client for `kargo login --sso`
+#                             (redirect http://localhost:<port>/auth/callback,
+#                             stuttgart-things#5240); empty (default) = the
+#                             CLI uses the UI client, as before
 #   KARGO_OIDC_ROLES_CLAIM    the ID token claim the role mapping reads,
 #                             default argocd_roles (a LIST of role keys; Kargo,
 #                             like Argo CD, cannot read ZITADEL's roles map).
