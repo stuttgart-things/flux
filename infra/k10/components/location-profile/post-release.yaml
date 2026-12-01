@@ -1,0 +1,66 @@
+---
+# The S3 Location Profile -- K10's backup target.
+#
+# Why a HelmRelease and not a plain manifest: the Profile CRD
+# (config.kio.kasten.io) is not in the K10 chart. K10 creates it at runtime,
+# after its pods are up. A Profile next to the HelmRelease would fail the
+# Kustomization's dry-run on a fresh cluster ("no matches for kind Profile")
+# and take K10 itself down with it. dependsOn holds this release until k10
+# is Ready.
+#
+# StorageRepositories (repositories.kio.kasten.io) are NOT declared: K10
+# creates them itself from this Profile on the first backup/export, and they
+# cannot be created through the API (docs.kasten.io/latest/api/repositories).
+# Check them with: kubectl get storagerepositories -n kasten-io
+#
+# The Profile validates asynchronously -- status.validation: Success|Failed.
+# A Ready HelmRelease does NOT mean the bucket is reachable:
+#   kubectl get profiles.config.kio.kasten.io -n kasten-io
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: k10-location-profile
+  namespace: ${K10_NAMESPACE:-kasten-io}
+spec:
+  interval: 30m
+  dependsOn:
+    - name: k10
+      namespace: ${K10_NAMESPACE:-kasten-io}
+  install:
+    remediation:
+      retries: 5
+  chart:
+    spec:
+      chart: sthings-cluster
+      version: 0.3.20
+      sourceRef:
+        kind: HelmRepository
+        name: stuttgart-things
+        namespace: ${K10_NAMESPACE:-kasten-io}
+      interval: 12h
+  values:
+    customresources:
+      location-profile:
+        apiVersion: config.kio.kasten.io/v1alpha1
+        kind: Profile
+        metadata:
+          name: ${K10_PROFILE_NAME:-s3}
+          namespace: ${K10_NAMESPACE:-kasten-io}
+        spec:
+          type: Location
+          locationSpec:
+            type: ObjectStore
+            credential:
+              secretType: AwsAccessKey
+              secret:
+                apiVersion: v1
+                kind: Secret
+                name: ${K10_PROFILE_SECRET:-k10-s3-secret}
+                namespace: ${K10_NAMESPACE:-kasten-io}
+            objectStore:
+              objectStoreType: S3
+              # Bucket name. Must exist; K10 does not create it.
+              name: ${K10_PROFILE_BUCKET}
+              endpoint: ${K10_PROFILE_S3_ENDPOINT}
+              region: ${K10_PROFILE_S3_REGION:-us-east-1}
+              skipSSLVerify: ${K10_PROFILE_SKIP_SSL_VERIFY:-false}
