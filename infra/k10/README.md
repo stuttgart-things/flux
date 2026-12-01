@@ -7,7 +7,8 @@ Kubernetes-native backup/restore with a dashboard.
 |---|---|
 | `./infra/k10` | Namespace, HelmRepository, HelmRelease `k10` |
 | `components/httproute` | Gateway API `HTTPRoute` for the dashboard (the chart has none) |
-| `components/location-profile` | S3 **Location Profile** + its credentials via ESO |
+| `components/location-profile` | S3 **Location Profile** (expects the Secret `K10_PROFILE_SECRET`) |
+| `components/external-secret` | That Secret via ESO from Vault/OpenBao. Leave it out and provide the Secret yourself (e.g. SOPS) |
 
 ## Usage
 
@@ -24,6 +25,7 @@ spec:
   components:
     - components/httproute
     - components/location-profile
+    - components/external-secret
   sourceRef:
     kind: GitRepository
     name: flux-infra
@@ -63,11 +65,11 @@ the default token auth, log in with a ServiceAccount token, e.g.
 | `K10_PROFILE_S3_ENDPOINT` | — | *location-profile:* S3 endpoint (MinIO URL) |
 | `K10_PROFILE_S3_REGION` | `us-east-1` | *location-profile:* region |
 | `K10_PROFILE_SKIP_SSL_VERIFY` | `false` | *location-profile:* skip TLS verification |
-| `K10_PROFILE_SECRET` | `k10-s3-secret` | *location-profile:* Secret name (type `secrets.kanister.io/aws`) |
-| `K10_ESO_SECRET_STORE_NAME` / `_KIND` | `vault-cluster` / `ClusterSecretStore` | *location-profile:* ESO store |
-| `K10_ESO_SECRET_PATH` | `k10` | *location-profile:* entry NAME under the store's mount, not a `…/data/…` path |
-| `K10_ESO_ACCESS_KEY_PROPERTY` / `_SECRET_KEY_PROPERTY` | `access_key` / `secret_key` | *location-profile:* properties in the entry |
-| `K10_ESO_REFRESH_INTERVAL` | `1h` | *location-profile:* ESO refresh |
+| `K10_PROFILE_SECRET` | `k10-s3-secret` | *location-profile / external-secret:* Secret name (type `secrets.kanister.io/aws`, keys `aws_access_key_id`, `aws_secret_access_key`) |
+| `K10_ESO_SECRET_STORE_NAME` / `_KIND` | `vault-cluster` / `ClusterSecretStore` | *external-secret:* ESO store |
+| `K10_ESO_SECRET_PATH` | `k10` | *external-secret:* entry NAME under the store's mount, not a `…/data/…` path |
+| `K10_ESO_ACCESS_KEY_PROPERTY` / `_SECRET_KEY_PROPERTY` | `access_key` / `secret_key` | *external-secret:* properties in the entry |
+| `K10_ESO_REFRESH_INTERVAL` | `1h` | *external-secret:* ESO refresh |
 
 ## Location Profile and StorageRepository
 

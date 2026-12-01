@@ -1,7 +1,8 @@
 ---
+# The S3 Location Profile. Its Secret ${K10_PROFILE_SECRET:-k10-s3-secret}
+# comes from components/external-secret or from outside (SOPS).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 resources:
-  - external-secret.yaml
   - helmrepository.yaml
   - post-release.yaml
