@@ -1,0 +1,17 @@
+---
+# VolumeSnapshotClass for nfs.csi.k8s.io -- CSI snapshots (VolumeSnapshot),
+# e.g. for Kasten K10 or Velero. An NFS snapshot is a .tar.gz of the volume's
+# directory on the same share.
+#
+# The k10.kasten.io/is-snapshot-class annotation tells Kasten K10 to use this
+# class for nfs.csi.k8s.io volumes; it is inert without K10.
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: ${NFS_CSI_SNAPSHOT_CLASS_NAME:-csi-nfs-snapclass}
+  annotations:
+    k10.kasten.io/is-snapshot-class: "true"
+driver: nfs.csi.k8s.io
+# Delete removes the snapshot archive on the share with the VolumeSnapshot;
+# Retain keeps it.
+deletionPolicy: ${NFS_CSI_SNAPSHOT_DELETION_POLICY:-Delete}

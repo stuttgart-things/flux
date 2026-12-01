@@ -1,0 +1,16 @@
+---
+# A separate PATH, not a component: apply it with its own Flux Kustomization
+# that dependsOn the nfs-csi one.
+#
+# Why: csi-driver-nfs ships the snapshot CRDs in templates/, so they exist
+# only after the nfs-csi HelmRelease. A VolumeSnapshotClass next to it fails
+# the dry-run on a fresh cluster, the chart's own volumeSnapshotClass.create
+# fails Helm's kind mapping, and the sthings-cluster helper renders only
+# .spec (a VolumeSnapshotClass has driver/deletionPolicy at the top level).
+#
+# Needs NFS_CSI_ENABLE_SNAPSHOTTER=true (default) and, on a cluster without
+# snapshot CRDs, NFS_CSI_ENABLE_CRDS=true on the nfs-csi Kustomization.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - volumesnapshotclass.yaml
