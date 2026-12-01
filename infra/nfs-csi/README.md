@@ -53,19 +53,38 @@ spec:
 EOF
 ```
 
-## COMPONENTS
+## SNAPSHOT CLASS
 
-| Component | What it adds |
+| Path | What it adds |
 |---|---|
-| `components/snapshot-class` | VolumeSnapshotClass `csi-nfs-snapclass` (driver `nfs.csi.k8s.io`, annotated `k10.kasten.io/is-snapshot-class: "true"`) for CSI snapshots, e.g. Kasten K10 |
+| `infra/nfs-csi/snapshot-class` | VolumeSnapshotClass `csi-nfs-snapclass` (driver `nfs.csi.k8s.io`, annotated `k10.kasten.io/is-snapshot-class: "true"`) for CSI snapshots, e.g. Kasten K10 |
+
+A **separate Kustomization** with `dependsOn` on the nfs-csi one -- not a component:
 
 ```yaml
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: nfs-csi
+  namespace: flux-system
+spec:
   path: ./infra/nfs-csi
-  components:
-    - components/snapshot-class
   postBuild:
     substitute:
       NFS_CSI_ENABLE_CRDS: "true"   # only if the cluster has no snapshot CRDs yet
+      # ...
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: nfs-csi-snapshot-class
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: nfs-csi
+  path: ./infra/nfs-csi/snapshot-class
+  # sourceRef, interval, prune, wait as usual
 ```
 
 | Variable | Default | Description |
@@ -73,10 +92,12 @@ EOF
 | `NFS_CSI_SNAPSHOT_CLASS_NAME` | `csi-nfs-snapclass` | Name of the VolumeSnapshotClass |
 | `NFS_CSI_SNAPSHOT_DELETION_POLICY` | `Delete` | `Delete` removes the snapshot archive on the share, `Retain` keeps it |
 
-The class comes from its own HelmRelease (`nfs-csi-snapshot-class`, `dependsOn: nfs-csi`), not
-from the chart's `volumeSnapshotClass.create`: the chart ships the snapshot CRDs in `templates/`,
-so on a fresh cluster Helm cannot map the kind before they exist. An NFS snapshot is a `.tar.gz`
-of the volume's directory on the same share.
+Why its own path: the chart ships the snapshot CRDs in `templates/`, so they exist only after the
+nfs-csi HelmRelease. A VolumeSnapshotClass in the same Kustomization fails the dry-run on a fresh
+cluster, the chart's `volumeSnapshotClass.create` fails Helm's kind mapping, and the
+`sthings-cluster` helper renders only `.spec` (a VolumeSnapshotClass has `driver` and
+`deletionPolicy` at the top level -- v1.266.0's component failed on exactly that). An NFS
+snapshot is a `.tar.gz` of the volume's directory on the same share.
 
 Check: `kubectl get volumesnapshotclass`
 
