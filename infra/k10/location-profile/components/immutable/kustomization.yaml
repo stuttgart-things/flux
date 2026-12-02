@@ -1,0 +1,26 @@
+---
+# Immutable backups: sets protectionPeriod on the Location Profile, so K10
+# writes its exports with S3 object-lock retention (WORM) -- ransomware
+# protection. Use it as a component of the ./infra/k10/location-profile
+# Kustomization:
+#
+#   path: ./infra/k10/location-profile
+#   components:
+#     - components/immutable
+#
+# The BUCKET must have object locking, enabled when it was created (MinIO and
+# most S3 implementations cannot turn it on later) -- e.g. a MinioBucket XR
+# with spec.objectLock.enabled. Without it the Profile fails validation.
+#
+# K10 adds a safety buffer of up to 20 days to every object's retain-until,
+# so objects stay locked for roughly protectionPeriod + 20 days. Nothing --
+# not K10, not a MinIO admin -- can delete them earlier.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: HelmRelease
+    patch: |-
+      - op: add
+        path: /spec/values/customresources/location-profile/spec/locationSpec/objectStore/protectionPeriod
+        value: ${K10_PROFILE_PROTECTION_PERIOD:-240h}

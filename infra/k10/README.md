@@ -90,10 +90,50 @@ token auth (no `components/oidc`), log in with a ServiceAccount token, e.g.
 | `K10_PROFILE_S3_REGION` | `us-east-1` | *location-profile:* region |
 | `K10_PROFILE_SKIP_SSL_VERIFY` | `false` | *location-profile:* skip TLS verification |
 | `K10_PROFILE_SECRET` | `k10-s3-secret` | *location-profile / external-secret:* Secret name (type `secrets.kanister.io/aws`, keys `aws_access_key_id`, `aws_secret_access_key`) |
+| `K10_PROFILE_RELEASE_NAME` | `k10-location-profile` | *location-profile:* HelmRelease name -- set it per Kustomization when a cluster holds several Profiles |
+| `K10_PROFILE_PROTECTION_PERIOD` | `240h` | *location-profile `components/immutable`:* `protectionPeriod` (Go duration, K10 allows 1-90 days) |
 | `K10_ESO_SECRET_STORE_NAME` / `_KIND` | `vault-cluster` / `ClusterSecretStore` | *external-secret:* ESO store |
 | `K10_ESO_SECRET_PATH` | `k10` | *external-secret:* entry NAME under the store's mount, not a `…/data/…` path |
 | `K10_ESO_ACCESS_KEY_PROPERTY` / `_SECRET_KEY_PROPERTY` | `access_key` / `secret_key` | *external-secret:* properties in the entry |
 | `K10_ESO_REFRESH_INTERVAL` | `1h` | *external-secret:* ESO refresh |
+
+## Immutable backups (`location-profile/components/immutable`)
+
+Sets `spec.locationSpec.objectStore.protectionPeriod` on the Profile: K10
+writes its exports with S3 object-lock retention (WORM), so neither K10 nor a
+MinIO admin can delete or overwrite them before it expires -- ransomware
+protection. Usually a second Profile next to the normal one:
+
+```yaml
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: k10-location-profile-immutable
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: <the Kustomization that brings the Secret>
+  path: ./infra/k10/location-profile
+  components:
+    - components/immutable
+  postBuild:
+    substitute:
+      K10_PROFILE_RELEASE_NAME: k10-location-profile-immutable   # unique per Profile
+      K10_PROFILE_NAME: s3-immutable
+      K10_PROFILE_SECRET: k10-s3-immutable-secret
+      K10_PROFILE_BUCKET: k10-my-cluster-immutable
+      K10_PROFILE_S3_ENDPOINT: https://minio.example.com
+      K10_PROFILE_PROTECTION_PERIOD: 24h
+  # sourceRef, interval, prune, wait as usual
+```
+
+- The **bucket needs object locking, enabled at creation** (MinIO cannot turn
+  it on later) -- e.g. a `MinioBucket` XR with `spec.objectLock.enabled`
+  (crossplane-configurations minio >= v0.2.0). Without it the Profile fails
+  validation.
+- K10 adds a **safety buffer of up to 20 days** to each object's retain-until:
+  objects stay locked for about `protectionPeriod` + 20 days, whatever the
+  policy's retention says. Keep the period short on lab buckets.
 
 ## Ordering (both seen on the first deployment, oidc-test1)
 
@@ -106,7 +146,7 @@ token auth (no `components/oidc`), log in with a ServiceAccount token, e.g.
   found") after the Secret arrives. `./infra/k10/location-profile` is
   therefore its own Kustomization, ordered after the Secret by `dependsOn`. To
   repair a Profile that failed: delete it and
-  `flux reconcile hr k10-location-profile -n kasten-io --force`.
+  `flux reconcile hr k10-location-profile -n kasten-io --force` (or the `K10_PROFILE_RELEASE_NAME` you set).
 - The Profile CRD (`config.kio.kasten.io`) is not in the chart; K10 creates it
   at runtime, so the Profile comes from a HelmRelease (`sthings-cluster`) with
   `dependsOn: k10`.

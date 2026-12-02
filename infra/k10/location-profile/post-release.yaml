@@ -19,7 +19,9 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: k10-location-profile
+  # Settable so one cluster can hold several Profiles, each its own
+  # Kustomization of this path (e.g. `s3` and an immutable `s3-immutable`).
+  name: ${K10_PROFILE_RELEASE_NAME:-k10-location-profile}
   namespace: ${K10_NAMESPACE:-kasten-io}
 spec:
   interval: 30m
