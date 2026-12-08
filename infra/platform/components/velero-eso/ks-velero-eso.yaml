@@ -76,8 +76,11 @@ spec:
       VELERO_NAMESPACE: "${VELERO_NAMESPACE:-velero}"
       # renovate: datasource=helm depName=velero registryUrl=https://vmware-tanzu.github.io/helm-charts
       VELERO_VERSION: "${VELERO_VERSION:-12.2.5}"
+      # The plugin minor must match the Velero server minor that the chart
+      # version above ships (compatibility table: https://github.com/vmware-tanzu/velero-plugin-for-aws#compatibility).
+      # Bump it together with VELERO_VERSION, never on its own.
       # renovate: datasource=docker depName=velero/velero-plugin-for-aws
-      VELERO_PLUGIN_AWS_VERSION: "${VELERO_PLUGIN_AWS_VERSION:-v1.15.0}"
+      VELERO_PLUGIN_AWS_VERSION: "${VELERO_PLUGIN_AWS_VERSION:-v1.14.5}"
       # REQUIRED, see ../velero/ks-velero.yaml for why these are sentinels.
       VELERO_BUCKET: "${VELERO_BUCKET:-set-VELERO_BUCKET}"
       VELERO_S3_ENDPOINT: "${VELERO_S3_ENDPOINT:-https://set-VELERO_S3_ENDPOINT.invalid}"

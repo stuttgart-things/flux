@@ -73,8 +73,8 @@ spec:
 | Variable | Default | Description |
 |---|---|---|
 | `VELERO_NAMESPACE` | `velero` | Target namespace |
-| `VELERO_VERSION` | `9.0.0` | velero Helm chart version |
-| `VELERO_PLUGIN_AWS_VERSION` | `v1.13.0` | velero-plugin-for-aws image tag |
+| `VELERO_VERSION` | `12.2.5` | velero Helm chart version |
+| `VELERO_PLUGIN_AWS_VERSION` | `v1.14.5` | velero-plugin-for-aws image tag |
 | `VELERO_BUCKET` | *(required)* | S3 bucket name |
 | `VELERO_S3_ENDPOINT` | *(required)* | S3 endpoint URL |
 | `VELERO_S3_REGION` | `minio` | S3 region |
