@@ -93,5 +93,3 @@ spec:
           storage "raft" {
             path = "/openbao/data"
           }
-
-          service_registration "kubernetes" {}

@@ -54,8 +54,6 @@ patches:
             path = "/openbao/data"
           }
 
-          service_registration "kubernetes" {}
-
           seal "static" {
             current_key_id = "${OPENBAO_SEAL_KEY_ID:-set-OPENBAO_SEAL_KEY_ID}"
             current_key    = "env://OPENBAO_SEAL_STATIC_KEY"

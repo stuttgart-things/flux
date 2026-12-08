@@ -55,8 +55,6 @@ patches:
             path = "/openbao/data"
           }
 
-          service_registration "kubernetes" {}
-
           seal "transit" {
             address     = "${OPENBAO_SEAL_ADDRESS:-set-OPENBAO_SEAL_ADDRESS}"
             key_name    = "${OPENBAO_SEAL_KEY_NAME:-openbao-unseal}"
