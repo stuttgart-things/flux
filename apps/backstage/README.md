@@ -324,7 +324,7 @@ spec:
 | `BACKSTAGE_LLM_BASE_URL` | `https://openrouter.ai/api/v1` | OpenAI-compatible endpoint for chat (OpenRouter, Ollama `/v1`, llama-server, vLLM, LiteLLM) |
 | `BACKSTAGE_LLM_EMBEDDINGS_BASE_URL` | `https://openrouter.ai/api/v1` | OpenAI-compatible endpoint for embeddings; set it whenever `BACKSTAGE_LLM_BASE_URL` points elsewhere than OpenRouter (it no longer follows the chat URL) |
 | `BACKSTAGE_LLM_MODEL` | three free models | Comma-separated chat models, most reliable first |
-| `BACKSTAGE_LLM_EMBEDDINGS_MODEL` | `nvidia/nemotron-3-embed-1b:free` | Embeddings model; changing it means re-indexing |
+| `BACKSTAGE_LLM_EMBEDDINGS_MODEL` | `openai/text-embedding-3-small` | Embeddings model (1536 dimensions; paid, from the credits of the OpenRouter key). Changing it means emptying the `embeddings` table and re-indexing |
 | `BACKSTAGE_LLM_MAX_TOKENS` | `4000` | Max answer tokens |
 | `BACKSTAGE_RAG_AI_AMOUNT` | `6` | Chunks (1000 chars each) retrieved per question; raise it for a model with a large context, e.g. `20` for Ollama at 16k |
 | `BACKSTAGE_TECHDOCS_BUILDER` | `local` | `external`: Backstage builds no docs, it reads what CI published, see [TechDocs from CI](#optional-techdocs-from-ci) |
@@ -402,7 +402,7 @@ To turn it on:
 
 **Data privacy:** every question and every indexing run sends catalog entities
 and TechDocs pages to the LLM endpoint -- the content leaves the cluster. With
-the default free OpenRouter models it goes to third-party providers that may log
+the default OpenRouter models (free chat models, paid embeddings) it goes to third-party providers that may log
 prompts or train on them. Acceptable for public/demo content (`sthings-dev`);
 for internal documentation turn RAG-AI on only as a conscious decision, or point
 `BACKSTAGE_LLM_BASE_URL` and `BACKSTAGE_LLM_EMBEDDINGS_BASE_URL` at an endpoint you run (e.g. Ollama:

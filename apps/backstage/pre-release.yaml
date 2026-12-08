@@ -195,9 +195,10 @@ spec:
           permission:
             enabled: true
           # Roadie RAG-AI: questions on catalog and TechDocs ("Ask AI" in the
-          # sidebar). Off unless BACKSTAGE_RAG_AI_ENABLED=true. Chat and
-          # embeddings go to OpenRouter's free models by default. See the
-          # sthings-backstage README "RAG-AI".
+          # sidebar). Off unless BACKSTAGE_RAG_AI_ENABLED=true. Chat goes to
+          # OpenRouter's free models by default, embeddings to
+          # openai/text-embedding-3-small through OpenRouter (paid, needs
+          # credits on the key). See the sthings-backstage README "RAG-AI".
           ragAi:
             enabled: ${BACKSTAGE_RAG_AI_ENABLED:-false}
             llm:
@@ -232,8 +233,11 @@ spec:
                 openAiApiKey: $${LLM_API_KEY:-}
                 # Changing the model changes the vector size: truncate the
                 # embeddings table and re-index afterwards.
-                modelName: ${BACKSTAGE_LLM_EMBEDDINGS_MODEL:-nvidia/nemotron-3-embed-1b:free}
-                # nemotron-3-embed-1b:free takes at most 256 texts per request.
+                # Default: 1536 dimensions. The vector column has no fixed
+                # dimension, so no migration, but vectors of two models must
+                # not be mixed in one table.
+                modelName: ${BACKSTAGE_LLM_EMBEDDINGS_MODEL:-openai/text-embedding-3-small}
+                # Texts per request; well below the provider limits.
                 batchSize: 128
             storage:
               pgVector:

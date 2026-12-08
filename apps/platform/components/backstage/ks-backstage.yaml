@@ -144,7 +144,12 @@ spec:
       BACKSTAGE_RAG_PG_SECRET: "${BACKSTAGE_RAG_PG_SECRET:-rag-postgres-creds}"
       BACKSTAGE_LLM_BASE_URL: "${BACKSTAGE_LLM_BASE_URL:-https://openrouter.ai/api/v1}"
       BACKSTAGE_LLM_MODEL: "${BACKSTAGE_LLM_MODEL:-nvidia/nemotron-3-super-120b-a12b:free,google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free}"
-      BACKSTAGE_LLM_EMBEDDINGS_MODEL: "${BACKSTAGE_LLM_EMBEDDINGS_MODEL:-nvidia/nemotron-3-embed-1b:free}"
+      # Paid (cents per 1M tokens, from the OpenRouter credits), 1536
+      # dimensions. The former free default nvidia/nemotron-3-embed-1b:free is
+      # gone at OpenRouter, and its successor rejects whole requests at its
+      # content screening. A cluster that changes the model empties the
+      # embeddings table and re-indexes (apps/backstage/README.md).
+      BACKSTAGE_LLM_EMBEDDINGS_MODEL: "${BACKSTAGE_LLM_EMBEDDINGS_MODEL:-openai/text-embedding-3-small}"
       BACKSTAGE_LLM_EMBEDDINGS_BASE_URL: "${BACKSTAGE_LLM_EMBEDDINGS_BASE_URL:-https://openrouter.ai/api/v1}"
       # BACKSTAGE_RAG_PG_PORT and BACKSTAGE_LLM_MAX_TOKENS are deliberately NOT
       # threaded: ints, same reason as BACKSTAGE_REPLICAS. The base's defaults
