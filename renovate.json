@@ -233,6 +233,30 @@
         "major-update"
       ],
       "automerge": false
+    },
+    {
+      "description": "Split velero/velero-plugin-for-aws updates into minor and patch branches, so a pending minor (held for approval by the next rule) does not also hold back the patch releases of the line that matches the chart's Velero server.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "velero/velero-plugin-for-aws"
+      ],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Do not move velero/velero-plugin-for-aws to a new minor or major on its own. The plugin's minor is tied to the Velero server minor (plugin v1.14.x <-> Velero v1.18.x, v1.15.x <-> v1.19.x, see https://github.com/vmware-tanzu/velero-plugin-for-aws#compatibility), and the server version comes from the velero Helm chart (depName velero). A plugin bump without the matching chart bump runs a plugin against an unsupported server. Minor and major plugin updates therefore wait for approval on the Dependency Dashboard and are approved together with the chart bump that ships the matching server minor; patch updates stay automatic.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "velero/velero-plugin-for-aws"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "dependencyDashboardApproval": true
     }
   ]
 }

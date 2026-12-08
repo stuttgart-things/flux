@@ -47,8 +47,11 @@ spec:
           mountPath: ${VELERO_TRUST_BUNDLE_MOUNT_PATH:-/etc/ssl/custom}
           readOnly: true
     initContainers:
+      # The plugin minor must match the Velero server minor that the chart
+      # version (VELERO_VERSION) ships, see https://github.com/vmware-tanzu/velero-plugin-for-aws#compatibility.
+      # Bump it together with the chart, never on its own.
       - name: velero-plugin-for-aws
-        image: velero/velero-plugin-for-aws:${VELERO_PLUGIN_AWS_VERSION:-v1.15.0}
+        image: velero/velero-plugin-for-aws:${VELERO_PLUGIN_AWS_VERSION:-v1.14.5}
         imagePullPolicy: IfNotPresent
         volumeMounts:
           - name: plugins
