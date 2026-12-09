@@ -39,15 +39,18 @@ spec:
   postBuild:
     substitute:
       RANCHER_NAMESPACE: "${RANCHER_NAMESPACE:-cattle-system}"
-      # 2.14.3, not 2.15.0. v2.15.0 is released, but the HelmRepository points at
-      # the STABLE channel and stable stops at 2.14.3 -- 2.15.0 exists only in
-      # the `latest` channel. Pinning it here would fail the chart pull, not
-      # deploy an older Rancher. Moving to `latest` is a deliberate decision
-      # about release channels, not a version bump.
+      # Tracks the STABLE channel -- the HelmRepository in the base points there,
+      # so a version that exists only in `latest` (release candidates, or a minor
+      # before it is promoted) fails the chart pull rather than deploying an
+      # older Rancher. Check the stable index.yaml before pinning by hand.
       #
-      # No renovate annotation: the base already carries one against the stable
-      # channel, and a second one here would either duplicate it or quietly
-      # disagree with it.
+      # Annotated on purpose, with the SAME depName and registryUrl as the base:
+      # this copy wins over the base default, so renovate has to move both in one
+      # PR, or the pass-through check fails it (#299).
+      #
+      # A Rancher minor cannot be rolled back by downgrading the chart, only by
+      # restoring a backup. Consumers should pin RANCHER_VERSION and take a
+      # backup before bumping a minor; see apps/rancher/README.md.
       # renovate: datasource=helm depName=rancher registryUrl=https://releases.rancher.com/server-charts/stable
       RANCHER_VERSION: "${RANCHER_VERSION:-2.16.0}"
       # renovate: datasource=docker depName=ghcr.io/stuttgart-things/sthings-cluster
