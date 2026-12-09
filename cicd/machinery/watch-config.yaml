@@ -79,6 +79,18 @@
 # machinery leaves the field out): an XR selects its EnvironmentConfig by the
 # label value <configuration>.<group>/environment, so the order service can
 # refuse an order whose environmentConfig no EnvironmentConfig has.
+#
+# RancherCluster, HarvesterVM, Cni, ClusterAccess, VaultSecretSet and
+# AppSecretProfile are the XRs of the Harvester lab (stuttgart-things/harvester#927):
+# a ClusterStack there composes RancherCluster + Cni + ClusterAccess +
+# VaultSecretSet (and AppSecretProfiles feed them), VMs are HarvesterVM. Paths
+# verified 2026-12-09 against machinery-hv (RancherCluster app-dev-hv, Cni,
+# ClusterAccess, VaultSecretSet, AppSecretProfile) and crossplane-mgmt
+# (HarvesterVM). Ready comes from their Ready condition. AppSecretProfile is
+# cluster-scoped. Clusters without these XRDs report the kinds as unserved,
+# as for Application. NOT here: VaultPkiSecret (empty status) and the second
+# VaultK8sAuth of vault.stuttgart-things.com -- the key VaultK8sAuth is taken
+# by config.stuttgart-things.com, and the keys are the names clients ask for.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -247,6 +259,89 @@ data:
           "infoFields": [
             { "label": "Vault",   "path": "spec.vaultAddr" },
             { "label": "Cluster", "path": "spec.clusterName" }
+          ]
+        },
+        "RancherCluster": {
+          "group": "resources.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "rancherclusters",
+          "infoFields": [
+            { "label": "Cluster",        "path": "spec.name" },
+            { "label": "Infrastructure", "path": "spec.infrastructure" },
+            { "label": "Environment",    "path": "spec.environmentConfig" },
+            { "label": "Nodes",          "path": "spec.harvester.quantity" },
+            { "label": "ArgoRegister",   "path": "spec.argocd.register" },
+            { "label": "Kubeconfig",     "path": "status.kubeconfigSecret" },
+            { "label": "ProviderConfig", "path": "status.clusterProviderConfig" },
+            { "label": "ArgoSecret",     "path": "status.argocdClusterSecret" }
+          ]
+        },
+        "HarvesterVM": {
+          "group": "resources.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "harvestervms",
+          "connectionField": "status.share.ip",
+          "statusFields": [
+            "status.vm.ready",
+            "status.ansibleReady"
+          ],
+          "infoFields": [
+            { "label": "Environment", "path": "spec.environmentConfig" },
+            { "label": "OS",          "path": "spec.vm.os" },
+            { "label": "CPU",         "path": "spec.vm.resources.cpu" },
+            { "label": "Memory",      "path": "spec.vm.resources.memory" },
+            { "label": "RunStrategy", "path": "spec.vm.runStrategy" }
+          ]
+        },
+        "Cni": {
+          "group": "config.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "cnis",
+          "statusFields": [
+            "status.version",
+            "status.gatewayApiReady"
+          ],
+          "infoFields": [
+            { "label": "Provider",     "path": "status.provider" },
+            { "label": "Version",      "path": "status.version" },
+            { "label": "Distribution", "path": "status.clusterType" },
+            { "label": "GatewayAPI",   "path": "status.gatewayApiVersion" },
+            { "label": "ReleaseReady", "path": "status.releaseReady" }
+          ]
+        },
+        "ClusterAccess": {
+          "group": "config.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "clusteraccesses",
+          "connectionField": "status.share.apiEndpoint",
+          "statusFields": [
+            "status.share.serverVersion",
+            "status.share.nodeCount"
+          ],
+          "infoFields": [
+            { "label": "Distribution",    "path": "status.share.clusterType" },
+            { "label": "Network",         "path": "status.share.internalNetworkKey" },
+            { "label": "ProviderConfigs", "path": "status.providerConfigs" }
+          ]
+        },
+        "VaultSecretSet": {
+          "group": "vault.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "vaultsecretsets",
+          "infoFields": [
+            { "label": "Engine",     "path": "status.share.engine" },
+            { "label": "Mount",      "path": "status.share.mount" },
+            { "label": "ShareReady", "path": "status.share.ready" }
+          ]
+        },
+        "AppSecretProfile": {
+          "group": "secrets.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "appsecretprofiles",
+          "infoFields": [
+            { "label": "Mount",   "path": "status.resolved.mount" },
+            { "label": "Entries", "path": "status.resolved.entryCount" },
+            { "label": "Reads",   "path": "status.resolved.readCount" }
           ]
         },
         "Configuration": {
