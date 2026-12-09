@@ -252,6 +252,15 @@ data:
             { "label": "Message",     "path": "status.message" }
           ]
         },
+        "ManagedNamespace": {
+          "group": "resources.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "managednamespaces",
+          "infoFields": [
+            { "label": "Namespace", "path": "status.namespace" },
+            { "label": "Ready",     "path": "status.ready" }
+          ]
+        },
         "VaultK8sAuth": {
           "group": "config.stuttgart-things.com",
           "version": "v1alpha1",
