@@ -32,6 +32,9 @@ rules:
       # MinioBucket (minio Configuration) -- in the watch set so the Backstage
       # claim picker can offer it.
       - storage.stuttgart-things.com
+      # VaultSecretSet / AppSecretProfile (watch-config.yaml, harvester#927)
+      - vault.stuttgart-things.com
+      - secrets.stuttgart-things.com
     resources: ["*"]
     verbs: ["get", "list", "watch"]
   # Flux Kustomizations, so a client can tell whether an order in git has been
