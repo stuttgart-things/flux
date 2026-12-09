@@ -19,9 +19,8 @@ The app reads the initial admin password from a `BOOTSTRAP_PASSWORD` key in a
 
 **Production (GitOps):** commit the Secret **SOPS-encrypted** next to the app so
 Flux decrypts and applies it — no manual `kubectl apply`. See the
-`stuttgart-things` repo, e.g.
-`clusters/labul/vsphere/platform-sthings/apps/rancher-secrets.enc.yaml`
-(`sops --encrypt --age <recipient> rancher-secrets.yaml`).
+cluster's GitOps repo, e.g. `apps/rancher-secrets.enc.yaml` next to the
+Kustomization (`sops --encrypt --age <recipient> rancher-secrets.yaml`).
 
 **Quick dev bootstrap** (non-GitOps):
 
@@ -74,7 +73,9 @@ metadata:
 spec:
   interval: 1h
   retryInterval: 1m
-  timeout: 5m
+  # above the HelmRelease's own RANCHER_TIMEOUT (12m), or the Kustomization
+  # reports a failure while the install is still running
+  timeout: 20m
   sourceRef:
     kind: GitRepository
     name: stuttgart-things-flux-rancher-dev
@@ -84,10 +85,10 @@ spec:
   postBuild:
     substitute:
       RANCHER_NAMESPACE: cattle-system
-      RANCHER_VERSION: 2.14.2
+      RANCHER_VERSION: 2.16.0
       RANCHER_REPLICAS: "3"
       INGRESS_HOSTNAME: rancher
-      INGRESS_DOMAIN: fluxdev-3.sthings-vsphere.example.com
+      INGRESS_DOMAIN: example.com
       CLUSTER_ISSUER: cluster-issuer-approle
       GATEWAY_NAME: cilium-gateway
       GATEWAY_NAMESPACE: default
@@ -104,8 +105,9 @@ Run `task get-variables` against this folder to list all `\${VAR:-default}` subs
 | Variable | Default | Purpose |
 |---|---|---|
 | `RANCHER_NAMESPACE` | `cattle-system` | Target namespace |
-| `RANCHER_VERSION` | `2.14.2` | Rancher chart version |
+| `RANCHER_VERSION` | `2.16.0` | Rancher chart version (stable channel) |
 | `RANCHER_REPLICAS` | `3` | Rancher replica count |
+| `RANCHER_TIMEOUT` | `12m` | HelmRelease install/upgrade timeout |
 | `STHINGS_CLUSTER_VERSION` | `0.3.20` | `sthings-cluster` helper chart version |
 | `INGRESS_HOSTNAME` | `rancher` | Hostname prefix |
 | `INGRESS_DOMAIN` | _(required)_ | Base domain |
@@ -113,3 +115,20 @@ Run `task get-variables` against this folder to list all `\${VAR:-default}` subs
 | `GATEWAY_NAME` | _(required)_ | Gateway API `Gateway` name |
 | `GATEWAY_NAMESPACE` | `default` | Gateway namespace |
 | `BOOTSTRAP_PASSWORD` | _(secret)_ | Initial admin bootstrap password |
+
+## VERSIONS AND UPGRADES
+
+`RANCHER_VERSION` must exist in the **stable** channel
+(`https://releases.rancher.com/server-charts/stable/index.yaml`); a version that
+is only in `latest` fails the chart pull. Renovate bumps the default in
+`release.yaml` and `apps/platform/components/rancher/ks-rancher.yaml` together;
+the table and example in this README are not updated by Renovate.
+
+> **A Rancher minor upgrade is one-way.** Rancher migrates its data on upgrade;
+> downgrading the chart afterwards is not supported and the only way back is a
+> restore from backup (rancher-backup operator, or as a last resort an etcd
+> snapshot of the whole local cluster).
+> Consumers should **pin `RANCHER_VERSION`** instead of riding the default, and
+> bump minors deliberately: check the release notes and supported Kubernetes
+> range (`kubeVersion` in the chart), take a backup, then bump. Patch releases
+> within a minor are the low-risk path.
