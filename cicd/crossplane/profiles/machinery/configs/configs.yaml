@@ -1,6 +1,6 @@
 # GENERATED -- DO NOT EDIT.
 #
-# Source: oci://ghcr.io/stuttgart-things/xplane-crossplane-catalog:0.48.0, profile `machinery`.
+# Source: oci://ghcr.io/stuttgart-things/xplane-crossplane-catalog:0.49.0, profile `machinery`.
 # Regenerate: python3 hack/gen-crossplane-profile.py
 #
 # This is the same list `ManagementPlane` installs, so a cluster built by
@@ -385,7 +385,7 @@ kind: Configuration
 metadata:
   name: stuttgart-things-crossplane-configurations-minio
 spec:
-  package: ghcr.io/stuttgart-things/crossplane-configurations/minio:v0.2.1
+  package: ghcr.io/stuttgart-things/crossplane-configurations/minio:v0.3.0
 ---
 apiVersion: pkg.crossplane.io/v1
 kind: Configuration
