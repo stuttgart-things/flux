@@ -93,14 +93,6 @@ spec:
                 token: $${GITHUB_TOKEN}
           proxy:
             endpoints:
-              '/claim-machinery':
-                target: $${CLAIM_MACHINERY_API_URL:-https://claim-api.example.com}
-                changeOrigin: true
-                secure: false
-                pathRewrite:
-                  '^/api/proxy/claim-machinery': ''
-                allowedHeaders: ['*']
-                credentials: 'dangerously-allow-unauthenticated'
               '/machinery':
                 target: $${MACHINERY_URL:-https://machinery.example.com}
                 changeOrigin: true
@@ -178,8 +170,6 @@ spec:
                         # user:default/<preferred_username> plus the role group.
                         dangerouslyAllowSignInWithoutUserInCatalog: true
           scaffolder: {}
-          claimMachinery:
-            apiUrl: $${CLAIM_MACHINERY_API_URL:-https://claim-api.example.com}
           catalog:
             import:
               entityFilename: catalog-info.yaml
@@ -255,11 +245,9 @@ spec:
           APP_BASE_URL: https://backstage.${DOMAIN}
           BACKEND_BASE_URL: https://backstage.${DOMAIN}
           CORS_ORIGIN: https://backstage.${DOMAIN}
-          # Targets of the /claim-machinery and /machinery proxies (machinery:
-          # the live XR inventory the MachineryClaimPicker reads).
-          # Overridable, because the hosts are decided by whoever deploys
-          # those two APIs, not by this chart.
-          CLAIM_MACHINERY_API_URL: ${BACKSTAGE_CLAIM_MACHINERY_API_URL:-https://claim-api.${DOMAIN}}
+          # Target of the /machinery proxy (the live XR inventory the
+          # MachineryClaimPicker reads). Overridable, because the host is
+          # decided by whoever deploys machinery, not by this chart.
           MACHINERY_URL: ${BACKSTAGE_MACHINERY_URL:-https://machinery.${DOMAIN}}
           AUTH_ENVIRONMENT: development
           GITHUB_TOKEN: ${BACKSTAGE_GITHUB_TOKEN}
