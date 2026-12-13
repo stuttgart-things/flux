@@ -173,11 +173,6 @@ spec:
             secretKeyRef:
               name: backstage-secrets
               key: CORS_ORIGIN
-        - name: CLAIM_MACHINERY_API_URL
-          valueFrom:
-            secretKeyRef:
-              name: backstage-secrets
-              key: CLAIM_MACHINERY_API_URL
         - name: MACHINERY_URL
           valueFrom:
             secretKeyRef:
