@@ -26,6 +26,25 @@ kind: Component
 resources:
   - external-secret.yaml
 patches:
+  # The base's github-token Secret carries `token: ${GITHUB_TOKEN}`, and
+  # dapr-workflows-secrets no longer provides GITHUB_TOKEN with the App on
+  # (../workflow-secrets-github-app-on). Under strict substitution
+  # (kustomize-controller on machinery-dev) the unset variable fails the whole
+  # Kustomization:
+  #   envsubst error: variable substitution failed: variable not set
+  #   (strict mode): "GITHUB_TOKEN"
+  # So the value becomes a literal. The worker never reads it: GITHUB_APP_*
+  # wins over GITHUB_TOKEN (dapr-workflows internal/ghauth FromEnv).
+  - target:
+      kind: Secret
+      name: github-token
+    patch: |
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: github-token
+      stringData:
+        token: unused-github-app-auth
   - target:
       group: kustomize.toolkit.fluxcd.io
       kind: Kustomization
