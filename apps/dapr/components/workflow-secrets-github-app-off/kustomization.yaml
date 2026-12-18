@@ -1,0 +1,9 @@
+---
+# workflow-secrets-github-app-off -- the worker authenticates with the static GITHUB_TOKEN from
+# dapr-workflows-secrets: the default. Selected through
+# DAPR_WORKFLOWS_GITHUB_APP (default off) by cicd/platform/components/dapr-workflows.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# `patches: []` rather than nothing: kustomize refuses an empty kustomization
+# ("kustomization.yaml is empty"), see the cluster-build-watch *-off components.
+patches: []
