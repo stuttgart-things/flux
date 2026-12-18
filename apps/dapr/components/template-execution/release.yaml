@@ -112,6 +112,30 @@ spec:
                   env:
                     - name: SSL_CERT_FILE
                       value: /etc/backstage-ca/ca.crt
+    # The Backstage the worker calls when a run does not name one
+    # (BackstageTemplateRun spec.backstageURL empty). Per lab, so per
+    # cluster: the base bakes the LabDA Backstage in (dapr-workflows
+    # deploy/main.k), and a LabUL worker following it fails every run with a
+    # DNS error inside the workflow while the cluster looks green. Default
+    # unchanged, so existing clusters render as before.
+    # Strategic merge: env merges by name, the base's BACKSTAGE_URL is
+    # replaced in place.
+    - target:
+        kind: Deployment
+        name: backstage-template-execution
+      patch: |
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: backstage-template-execution
+        spec:
+          template:
+            spec:
+              containers:
+                - name: workflow
+                  env:
+                    - name: BACKSTAGE_URL
+                      value: ${DAPR_BACKSTAGE_TPL_BACKSTAGE_URL:-https://backstage.sthings-platform.4sthings.tiab.ssc.sva.de}
     # Drop placeholder Secrets from the kustomize base — real secrets come
     # from this flux app (see secrets.yaml) so they can be managed via SOPS
     # or substituteFrom.
