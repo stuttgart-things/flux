@@ -49,6 +49,12 @@ spec:
     kind: GitRepository
     name: ${APPS_SOURCE:-flux-apps}
   path: ./apps/dapr/workflow-secrets
+  components:
+    # GitHub credentials of the worker: off (default, static GITHUB_TOKEN from
+    # Vault) or on (GitHub App; drops GITHUB_TOKEN here) -- see
+    # ../components/template-execution-github-app-on. ONE switch for both
+    # Kustomizations: on here and off below leaves the worker with no token.
+    - ../components/workflow-secrets-github-app-${DAPR_WORKFLOWS_GITHUB_APP:-off}
   postBuild:
     substitute:
       DAPR_WORKFLOWS_SECRET: "${DAPR_WORKFLOWS_SECRET:-dapr-workflows-secrets}"
@@ -99,6 +105,9 @@ spec:
     # never leaves ContainerCreating -- see the component for why that is a
     # hard failure and not a downgrade.
     - ../components/backstage-ca
+    # GitHub App instead of GITHUB_TOKEN: off (default) or on -- same switch
+    # as dapr-workflows-secrets above.
+    - ../components/template-execution-github-app-${DAPR_WORKFLOWS_GITHUB_APP:-off}
   postBuild:
     substitute:
       DAPR_BACKSTAGE_TPL_NAMESPACE: "${DAPR_WORKFLOWS_NAMESPACE:-backstage-workflows}"
@@ -136,6 +145,14 @@ spec:
       DAPR_ESO_REFRESH_INTERVAL: "${DAPR_WORKFLOWS_ESO_REFRESH_INTERVAL:-1h}"
       DAPR_ESO_REDIS_PASSWORD_PROPERTY: "${DAPR_WORKFLOWS_ESO_REDIS_PASSWORD_PROPERTY:-redis_password}"
       DAPR_ESO_BACKSTAGE_CA_PROPERTY: "${DAPR_WORKFLOWS_ESO_BACKSTAGE_CA_PROPERTY:-backstage_ca}"
+
+      # ---- GitHub App (only read with DAPR_WORKFLOWS_GITHUB_APP: on) ----
+      # IDs are not secret; the key comes from Vault
+      # <mount>/dapr-workflows-github-app:private_key.
+      DAPR_GITHUB_APP_ID: "${DAPR_WORKFLOWS_GITHUB_APP_ID:-set-DAPR_WORKFLOWS_GITHUB_APP_ID}"
+      DAPR_GITHUB_APP_INSTALLATION_ID: "${DAPR_WORKFLOWS_GITHUB_APP_INSTALLATION_ID:-set-DAPR_WORKFLOWS_GITHUB_APP_INSTALLATION_ID}"
+      DAPR_ESO_GITHUB_APP_PATH: "${DAPR_WORKFLOWS_ESO_GITHUB_APP_PATH:-dapr-workflows-github-app}"
+      DAPR_ESO_GITHUB_APP_KEY_PROPERTY: "${DAPR_WORKFLOWS_ESO_GITHUB_APP_KEY_PROPERTY:-private_key}"
     substituteFrom:
       # substituteFrom-keys: GITHUB_TOKEN, BACKSTAGE_AUTH_TOKEN, REDIS_PASSWORD
       # Its values are rendered straight into Secrets, so an empty one is a

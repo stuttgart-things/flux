@@ -1,0 +1,26 @@
+---
+# workflow-secrets-github-app-on -- drops GITHUB_TOKEN from the
+# dapr-workflows-secrets ExternalSecret. Selected with
+# DAPR_WORKFLOWS_GITHUB_APP: on, together with ../template-execution-github-app-on.
+#
+# REQUIRES ../workflow-secrets EARLIER in the build (the root
+# ./apps/dapr/workflow-secrets lists it).
+#
+# Why drop it: with the App the cluster's Vault has no github_token to give,
+# and ESO fails the WHOLE Secret over one missing property -- backstage and
+# redis tokens included. Without the key, Flux substitutes an empty string for
+# ${GITHUB_TOKEN} into the worker's github-token Secret, and the worker
+# ignores GITHUB_TOKEN whenever GITHUB_APP_* is set.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      group: external-secrets.io
+      kind: ExternalSecret
+      name: dapr-workflows-secrets
+    patch: |
+      - op: test
+        path: /spec/data/0/secretKey
+        value: GITHUB_TOKEN
+      - op: remove
+        path: /spec/data/0

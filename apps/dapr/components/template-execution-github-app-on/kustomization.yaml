@@ -1,0 +1,77 @@
+---
+# template-execution-github-app-on -- the template-execution worker
+# authenticates towards GitHub as a GitHub App instead of with the static
+# GITHUB_TOKEN. Selected with DAPR_WORKFLOWS_GITHUB_APP: on, together with
+# ../workflow-secrets-github-app-on (same switch, other Kustomization).
+#
+# REQUIRES ../template-execution EARLIER in the same spec.components list --
+# the patch below targets the Flux Kustomization that component renders.
+#
+# WHAT HAS TO BE TRUE FIRST:
+#   * a worker image with App support (dapr-workflows#85) via
+#     DAPR_WORKFLOWS_VERSION / DAPR_WORKFLOWS_IMAGE_TAG. An older image ignores
+#     the GITHUB_APP_* variables and, with the token gone, cannot watch or
+#     merge anything.
+#   * the App is installed on every repository the templates open PRs in,
+#     with Contents rw, Pull requests rw, Actions r, Checks r.
+#   * the key is in Vault (see external-secret.yaml) BEFORE this is switched
+#     on. The volume is optional so the pod still starts, but the worker reads
+#     the key file once at start-up and stops when it is missing -- the pod
+#     crash-loops until ESO has synced, which is the loud failure we want.
+#
+# The worker mints installation tokens per call (they live one hour), so the
+# key is all the pod needs; nothing here rotates a token.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - external-secret.yaml
+patches:
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+      name: dapr-backstage-template-execution
+    patch: |  # pragma: allowlist secret -- secretName below names a Secret, holds none
+      - op: add
+        path: /spec/patches/-
+        value:
+          target:
+            kind: Deployment
+            name: backstage-template-execution
+          # `test` first, as in the cluster-build-watch patches: if the KCL
+          # ever reorders the containers, the build fails here instead of
+          # wiring another container.
+          patch: |
+            - op: test
+              path: /spec/template/spec/containers/0/name
+              value: workflow
+            - op: add
+              path: /spec/template/spec/containers/0/env/-
+              value:
+                name: GITHUB_APP_ID
+                value: "${DAPR_GITHUB_APP_ID:-set-DAPR_WORKFLOWS_GITHUB_APP_ID}"
+            - op: add
+              path: /spec/template/spec/containers/0/env/-
+              value:
+                name: GITHUB_APP_INSTALLATION_ID
+                value: "${DAPR_GITHUB_APP_INSTALLATION_ID:-set-DAPR_WORKFLOWS_GITHUB_APP_INSTALLATION_ID}"
+            - op: add
+              path: /spec/template/spec/containers/0/env/-
+              value:
+                name: GITHUB_APP_PRIVATE_KEY_FILE
+                value: /var/run/secrets/github-app/private-key.pem
+            - op: add
+              path: /spec/template/spec/containers/0/volumeMounts/-
+              value:
+                name: github-app
+                mountPath: /var/run/secrets/github-app
+                readOnly: true
+            - op: add
+              path: /spec/template/spec/volumes/-
+              value:
+                name: github-app
+                secret:
+                  secretName: github-app
+                  optional: true
+                  items:
+                    - key: private-key.pem
+                      path: private-key.pem
