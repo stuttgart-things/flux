@@ -14,7 +14,7 @@ spec:
     spec:
       chart: kargo
       # renovate: datasource=docker depName=ghcr.io/akuity/kargo-charts/kargo
-      version: ${KARGO_VERSION:-1.12.9}
+      version: ${KARGO_VERSION:-1.12.10}
       sourceRef:
         kind: HelmRepository
         name: akuity
