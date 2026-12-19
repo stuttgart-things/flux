@@ -25,5 +25,5 @@ metadata:
   name: github-runner-set
 spec:
   # renovate: datasource=docker depName=ghcr.io/stuttgart-things/crossplane-configurations/github-runner-set
-  package: ghcr.io/stuttgart-things/crossplane-configurations/github-runner-set:${GITHUB_RUNNER_SET_CONFIG_VERSION:-v0.1.0}
+  package: ghcr.io/stuttgart-things/crossplane-configurations/github-runner-set:${GITHUB_RUNNER_SET_CONFIG_VERSION:-v0.2.0}
   skipDependencyResolution: true
