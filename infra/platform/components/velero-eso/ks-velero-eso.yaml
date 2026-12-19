@@ -75,7 +75,7 @@ spec:
     substitute:
       VELERO_NAMESPACE: "${VELERO_NAMESPACE:-velero}"
       # renovate: datasource=helm depName=velero registryUrl=https://vmware-tanzu.github.io/helm-charts
-      VELERO_VERSION: "${VELERO_VERSION:-12.2.5}"
+      VELERO_VERSION: "${VELERO_VERSION:-12.2.6}"
       # The plugin minor must match the Velero server minor that the chart
       # version above ships (compatibility table: https://github.com/vmware-tanzu/velero-plugin-for-aws#compatibility).
       # Bump it together with VELERO_VERSION, never on its own.
