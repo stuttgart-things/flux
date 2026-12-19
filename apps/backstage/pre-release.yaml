@@ -100,7 +100,13 @@ spec:
                 pathRewrite:
                   '^/api/proxy/machinery': ''
                 allowedHeaders: ['*']
-                credentials: 'dangerously-allow-unauthenticated'
+                # 'require' (Backstage's default): 401 without a Backstage
+                # token. The MachineryClaimPicker sends one since
+                # sthings-backstage v1.59.1 (sthings-backstage#369). A
+                # cluster on an older image sets
+                # BACKSTAGE_MACHINERY_PROXY_CREDENTIALS to
+                # 'dangerously-allow-unauthenticated' until it moves to v1.59.1+.
+                credentials: '${BACKSTAGE_MACHINERY_PROXY_CREDENTIALS:-require}'
           # TechDocs: built in the pod by default. builder external + publisher
           # awsS3 reads docs that CI built and uploaded instead (the techdocs
           # Dagger module); see the README, "Optional: TechDocs from CI".
