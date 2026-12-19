@@ -62,6 +62,10 @@ spec:
       # the management cluster, usually not beside backstage: set
       # BACKSTAGE_MACHINERY_URL to that cluster's machinery host.
       BACKSTAGE_MACHINERY_URL: "${BACKSTAGE_MACHINERY_URL:-https://${MACHINERY_HOSTNAME:-machinery}.${INFRA_DOMAIN:-set-INFRA_DOMAIN.invalid}}"
+      # The /machinery proxy answers 401 without a Backstage token
+      # ('require'). Only a cluster on sthings-backstage < v1.59.1, whose
+      # picker sends no token, sets 'dangerously-allow-unauthenticated'.
+      BACKSTAGE_MACHINERY_PROXY_CREDENTIALS: "${BACKSTAGE_MACHINERY_PROXY_CREDENTIALS:-require}"
 
       # REQUIRED.
       # passthrough-override: the base names `nfs4-csi`, which exists in one lab
