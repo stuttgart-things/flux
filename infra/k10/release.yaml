@@ -15,7 +15,7 @@ spec:
     spec:
       chart: k10
       # renovate: datasource=helm depName=k10 registryUrl=https://charts.kasten.io
-      version: ${K10_VERSION:-9.0.12}
+      version: ${K10_VERSION:-9.0.13}
       sourceRef:
         kind: HelmRepository
         name: kasten
