@@ -195,7 +195,8 @@ data:
             { "label": "VMID",        "path": "status.share.vmId" },
             { "label": "Environment", "path": "spec.environmentConfig" },
             { "label": "CPU",         "path": "spec.vm.cpu" },
-            { "label": "Memory",      "path": "spec.vm.memory" }
+            { "label": "Memory",      "path": "spec.vm.memory" },
+            { "label": "Disk",        "path": "spec.vm.disk" }
           ]
         },
         "NativeVsphereVM": {
@@ -211,7 +212,8 @@ data:
             { "label": "MOID",        "path": "status.share.moid" },
             { "label": "Environment", "path": "spec.environmentConfig" },
             { "label": "CPU",         "path": "spec.vm.cpu" },
-            { "label": "Memory",      "path": "spec.vm.ram" }
+            { "label": "Memory",      "path": "spec.vm.ram" },
+            { "label": "Disk",        "path": "spec.vm.disk" }
           ]
         },
         "ScheduledRun": {
