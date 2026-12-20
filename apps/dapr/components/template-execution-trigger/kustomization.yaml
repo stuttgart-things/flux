@@ -3,6 +3,9 @@
 # BackstageTemplateRun, published by stuttgart-things/dapr-workflows next to
 # the worker's kustomize base, under <release-tag>-trigger.
 #
+# Also pod-sweeper.yaml: a CronJob that deletes the finished trigger pods kro
+# orphans when it deletes a trigger Job (see the file for why not a TTL).
+#
 # REQUIRES kro, for the ResourceGraphDefinition kind, and template-execution,
 # for the namespace this lands in and the worker the trigger Job calls.
 apiVersion: kustomize.config.k8s.io/v1alpha1
@@ -10,3 +13,4 @@ kind: Component
 resources:
   - requirements.yaml
   - release.yaml
+  - pod-sweeper.yaml
