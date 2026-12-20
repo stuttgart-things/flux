@@ -46,3 +46,6 @@ spec:
       # variable, like DAPR_WORKFLOWS_VERSION and DAPR_WORKFLOWS_IMAGE_TAG are,
       # and moved together with them.
       DAPR_BACKSTAGE_TPL_TRIGGER_TAG: "${DAPR_WORKFLOWS_TRIGGER_TAG:-204e4f214ad1-trigger}"
+      # Image of the CronJob that deletes the trigger pods kro orphans
+      # (apps/dapr/components/template-execution-trigger/pod-sweeper.yaml).
+      DAPR_BACKSTAGE_TPL_SWEEPER_IMAGE: "${DAPR_WORKFLOWS_SWEEPER_IMAGE:-alpine/k8s:1.34.1}"

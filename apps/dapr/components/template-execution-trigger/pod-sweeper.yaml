@@ -1,0 +1,164 @@
+---
+# backstage-run-pod-sweeper -- deletes the finished pods that a
+# BackstageTemplateRun leaves behind once its trigger Job is gone.
+#
+# WHY NOT ttlSecondsAfterFinished. The RGD forbids it on the trigger Job, and
+# for a reason: kro owns that Job, so when a TTL deleted it kro recreated it,
+# and every CR became a five-minute loop (237 scaffolder tasks in 20 hours on
+# labda-dev-a; see the comment on the Job in the RGD, stuttgart-things/
+# dapr-workflows workflows/backstage-template-execution/trigger/rgd.yaml).
+# Completed Jobs of live CRs are meant to stay -- they go with the CR.
+#
+# WHAT IS LEFT, AND WHY. kro (v0.10.0, pkg/graphengine/executor/simple.go)
+# deletes managed objects without a propagationPolicy. For batch/v1 Job the
+# server-side default is Orphan, so when kro deletes a trigger Job -- the run
+# file was removed, or a new triggerImage renamed the Job and kro pruned the
+# old one -- its pod survives with its ownerReferences stripped. Nothing
+# collects those: the pod GC only starts on terminated pods past
+# --terminated-pod-gc-threshold (12500 by default). They pile up as
+# "Completed" in backstage-workflows.
+#
+# WHAT IT TOUCHES. A pod is deleted only if all of these hold:
+#   - it carries batch.kubernetes.io/job-name   (a Job created it)
+#   - phase is Succeeded or Failed              (it has finished)
+#   - it has no ownerReferences                 (it was orphaned)
+#   - the Job it names no longer exists         (belt and braces)
+# A pod of a live Job keeps its ownerReference from creation on, so the trigger
+# pods of runs whose file still exists, the worker and this sweeper's own pods
+# are never candidates. It deletes pods only -- never a Job, a ConfigMap or a CR.
+#
+# The real fix is upstream (kro deleting with propagationPolicy Background);
+# this is the safety net until then.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backstage-run-pod-sweeper
+  namespace: ${DAPR_BACKSTAGE_TPL_NAMESPACE:-backstage-workflows}
+  labels:
+    app.kubernetes.io/name: backstage-run-pod-sweeper
+    app.kubernetes.io/part-of: dapr-backstage-template-execution
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backstage-run-pod-sweeper
+  namespace: ${DAPR_BACKSTAGE_TPL_NAMESPACE:-backstage-workflows}
+rules:
+  # Namespaced on purpose: only the namespace the runs live in.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backstage-run-pod-sweeper
+  namespace: ${DAPR_BACKSTAGE_TPL_NAMESPACE:-backstage-workflows}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: backstage-run-pod-sweeper
+subjects:
+  - kind: ServiceAccount
+    name: backstage-run-pod-sweeper
+    namespace: ${DAPR_BACKSTAGE_TPL_NAMESPACE:-backstage-workflows}
+---
+# `$$` is Flux's escape for a literal `$`: the parent Kustomization
+# (dapr-workflows-trigger) runs postBuild.substitute over this component.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backstage-run-pod-sweeper
+  namespace: ${DAPR_BACKSTAGE_TPL_NAMESPACE:-backstage-workflows}
+data:
+  sweep.sh: |
+    #!/bin/sh
+    set -eu
+    deleted=0
+
+    # name phase owned|orphan job-name, one pod per line
+    kubectl -n "$$POD_NAMESPACE" get pods -l batch.kubernetes.io/job-name -o go-template='
+    {{- range .items -}}
+      {{ .metadata.name }} {{ .status.phase }} {{ with .metadata.ownerReferences }}owned{{ else }}orphan{{ end }} {{ index .metadata.labels "batch.kubernetes.io/job-name" }}{{ "\n" }}
+    {{- end -}}' > /tmp/pods.txt
+
+    while read -r name phase owner job; do
+      [ -n "$$name" ] || continue
+      case "$$phase" in Succeeded|Failed) ;; *) continue ;; esac
+      [ "$$owner" = "orphan" ] || continue
+      if kubectl -n "$$POD_NAMESPACE" get job "$$job" >/dev/null 2>&1; then
+        continue
+      fi
+      echo "deleting $$name (phase=$$phase, job $$job is gone)"
+      kubectl -n "$$POD_NAMESPACE" delete pod "$$name" --ignore-not-found --wait=false
+      deleted=$$((deleted + 1))
+    done < /tmp/pods.txt
+
+    echo "backstage-run-pod-sweeper: $$deleted orphaned pod(s) deleted"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backstage-run-pod-sweeper
+  namespace: ${DAPR_BACKSTAGE_TPL_NAMESPACE:-backstage-workflows}
+  labels:
+    app.kubernetes.io/name: backstage-run-pod-sweeper
+    app.kubernetes.io/part-of: dapr-backstage-template-execution
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # Fine here, unlike on the trigger Job: the CronJob owns this Job, not
+      # kro, and nothing recreates it. It also deletes with Background.
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: backstage-run-pod-sweeper
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sweeper
+              image: ${DAPR_BACKSTAGE_TPL_SWEEPER_IMAGE:-alpine/k8s:1.34.1}
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              command: ["/bin/sh", "/scripts/sweep.sh"]
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: script
+              configMap:
+                name: backstage-run-pod-sweeper
+                defaultMode: 0555
+            - name: tmp
+              emptyDir: {}
