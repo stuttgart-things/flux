@@ -91,6 +91,11 @@
 # as for Application. NOT here: VaultPkiSecret (empty status) and the second
 # VaultK8sAuth of vault.stuttgart-things.com -- the key VaultK8sAuth is taken
 # by config.stuttgart-things.com, and the keys are the names clients ask for.
+#
+# XVirtualMachine (harvester#982) is the XR of a VM order on machinery-hv; it
+# composes a HarvesterVM. machinery-order-service follows the ordered kind, so
+# without this entry a VM order never reaches Ready. Paths verified 2026-12-22
+# against machinery-hv (ollama-gpu).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -285,6 +290,22 @@ data:
             { "label": "Kubeconfig",     "path": "status.kubeconfigSecret" },
             { "label": "ProviderConfig", "path": "status.clusterProviderConfig" },
             { "label": "ArgoSecret",     "path": "status.argocdClusterSecret" }
+          ]
+        },
+        "XVirtualMachine": {
+          "group": "resources.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "xvirtualmachines",
+          "connectionField": "status.share.ip",
+          "statusFields": [
+            "status.vmReady",
+            "status.ansibleReady"
+          ],
+          "infoFields": [
+            { "label": "Environment", "path": "spec.environment" },
+            { "label": "Provider",    "path": "spec.provider" },
+            { "label": "Size",        "path": "spec.size" },
+            { "label": "OS",          "path": "spec.os" }
           ]
         },
         "HarvesterVM": {
