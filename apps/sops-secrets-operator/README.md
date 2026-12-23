@@ -36,6 +36,7 @@ EOF
 | Variable | Default | Description |
 |---|---|---|
 | `SOPS_OPERATOR_VERSION` | `v0.10.0` | Tag of the kustomize base — **keep the `v`** |
+| `SOPS_OPERATOR_CACHE_SIZE_LIMIT` | `2Gi` | `sizeLimit` of the git cache emptyDir (base: 1Gi); over it the kubelet evicts the pod |
 | `FLUX_NAMESPACE` | `flux-system` | Where the source and Kustomization live |
 | `FLUX_SOURCE_API_VERSION` | `v1` | `source.toolkit.fluxcd.io` version |
 

@@ -20,3 +20,27 @@ spec:
   # names sops-secrets-operator-system throughout. Overriding it here would
   # rewrite the namespace on the Deployment while leaving it in the RBAC
   # subjects and the webhook's service reference.
+  # The operator keeps one git clone per GitRepository in an emptyDir
+  # ("cache", mounted at /home/nonroot/.cache). The base caps it at 1Gi
+  # (kcl/schema.k cacheSizeLimit), and a clone of a busy repo grows past
+  # that: go-git fetches into the shallow clone on every sync and never
+  # prunes. The kubelet then evicts the pod (Exit 137) and, until it is back,
+  # no SopsSecret is decrypted -- seen on machinery-labul,
+  # stuttgart-things/stuttgart-things#5715. The cache is rebuilt on restart,
+  # so a larger limit only buys time; the growth itself is an operator issue.
+  patches:
+    - target:
+        kind: Deployment
+        name: sops-secrets-operator
+      patch: |
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: sops-secrets-operator
+        spec:
+          template:
+            spec:
+              volumes:
+                - name: cache
+                  emptyDir:
+                    sizeLimit: ${SOPS_OPERATOR_CACHE_SIZE_LIMIT:-2Gi}
