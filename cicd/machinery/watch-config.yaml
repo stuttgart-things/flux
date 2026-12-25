@@ -244,6 +244,24 @@ data:
             { "label": "Deletion policy", "path": "spec.deletionPolicy" }
           ]
         },
+        "PostgresDB": {
+          "group": "database.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "postgresdbs",
+          "statusFields": [
+            "status.message"
+          ],
+          "infoFields": [
+            { "label": "Database",  "path": "spec.database" },
+            { "label": "Cluster",   "path": "spec.clusterName" },
+            { "label": "Host",      "path": "status.host" },
+            { "label": "Secret",    "path": "status.secretRef" },
+            { "label": "VaultPath", "path": "status.vaultPath" },
+            { "label": "Retention", "path": "status.backup.retention" },
+            { "label": "Archiving", "path": "status.backup.archiving" },
+            { "label": "Message",   "path": "status.message" }
+          ]
+        },
         "AnsibleRun": {
           "group": "resources.stuttgart-things.com",
           "version": "v1alpha1",
