@@ -1,0 +1,35 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${LITELLM_NAMESPACE:-litellm}
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: litellm
+  namespace: ${LITELLM_NAMESPACE:-litellm}
+spec:
+  type: oci
+  interval: 24h
+  url: ${LITELLM_CHART_URL:-oci://ghcr.io/berriai/litellm/chart}
+---
+# Values come from a SOPS Secret through postBuild.substituteFrom (README).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: litellm-master-key-secret
+  namespace: ${LITELLM_NAMESPACE:-litellm}
+type: Opaque
+stringData:
+  master-key: "${LITELLM_MASTER_KEY}"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: litellm-env
+  namespace: ${LITELLM_NAMESPACE:-litellm}
+type: Opaque
+stringData:
+  LITELLM_SALT_KEY: "${LITELLM_SALT_KEY}"
+  OPENROUTER_API_KEY: "${LITELLM_OPENROUTER_API_KEY}"

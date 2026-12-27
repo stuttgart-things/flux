@@ -1,0 +1,23 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: litellm
+  namespace: ${LITELLM_NAMESPACE:-litellm}
+spec:
+  parentRefs:
+    - name: ${GATEWAY_NAME:-cilium-gateway}
+      namespace: ${GATEWAY_NAMESPACE:-default}
+  hostnames:
+    - ${LITELLM_HOSTNAME:-llm}.${INGRESS_DOMAIN:-example.com}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      # Long answers and streams.
+      timeouts:
+        request: ${LITELLM_ROUTE_TIMEOUT:-600s}
+      backendRefs:
+        - name: litellm
+          port: 4000

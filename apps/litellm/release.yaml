@@ -1,0 +1,62 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: litellm
+  namespace: ${LITELLM_NAMESPACE:-litellm}
+spec:
+  interval: 30m
+  # The chart migrates the database in a pre-install hook.
+  timeout: 15m
+  chart:
+    spec:
+      chart: litellm
+      version: ${LITELLM_CHART_VERSION:-1.115.1}
+      sourceRef:
+        kind: HelmRepository
+        name: litellm
+      interval: 24h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  # Models and aliases: one of components/models-*.
+  valuesFrom:
+    - kind: ConfigMap
+      name: litellm-models
+      valuesKey: values.yaml
+  values:
+    # Monolith: the Service is named like the release, port 4000.
+    fullnameOverride: litellm
+    monolith:
+      enabled: true
+    image:
+      repository: ${LITELLM_IMAGE_REPOSITORY:-ghcr.io/berriai/litellm}
+      tag: ${LITELLM_IMAGE_TAG:-v1.115.1}
+    masterKey:
+      secretName: litellm-master-key-secret
+      secretKey: master-key
+    # Ordered database (PostgresDB, crossplane-configurations#604). The Secret
+    # is in this namespace; its `uri` carries host, database and sslmode.
+    database:
+      writer:
+        passwordSecret:
+          name: ${LITELLM_DB_SECRET:-postgres-litellm}
+          urlKey: ${LITELLM_DB_URL_KEY:-uri}
+    migrationJob:
+      enabled: true
+    gateway:
+      replicaCount: ${LITELLM_REPLICAS:-1}
+      # More than one replica needs Redis for shared rate limits.
+      hpa:
+        enabled: false
+      envSecrets:
+        - litellm-env
+      resources:
+        requests:
+          cpu: ${LITELLM_CPU_REQUEST:-250m}
+          memory: ${LITELLM_MEMORY_REQUEST:-1Gi}
+        limits:
+          memory: ${LITELLM_MEMORY_LIMIT:-4Gi}

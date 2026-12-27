@@ -1,0 +1,56 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-models
+  namespace: ${LITELLM_NAMESPACE:-litellm}
+  labels:
+    # A model change upgrades the release right away (Flux >= 2.7).
+    reconcile.fluxcd.io/watch: Enabled
+data:
+  values.yaml: |
+    gateway:
+      config:
+        create: true
+        proxy_config:
+          model_list:
+            # llama-server and Ollama on the GPU VM; both ignore the key.
+            - model_name: chat-default
+              litellm_params:
+                model: openai/${LITELLM_LOCAL_CHAT_MODEL:-bonsai-27b}
+                api_base: ${LITELLM_LOCAL_CHAT_URL:-http://ollama-gpu.sthings.lab:8080/v1}
+                api_key: unused
+                timeout: ${LITELLM_LOCAL_TIMEOUT:-120}
+            - model_name: chat-openrouter
+              litellm_params:
+                model: openrouter/${LITELLM_CHAT_MODEL:-nvidia/nemotron-3-super-120b-a12b:free}
+                api_key: os.environ/OPENROUTER_API_KEY
+            # Local and fallback must be the SAME embedding model, or the
+            # vectors do not fit together.
+            - model_name: embed-default
+              litellm_params:
+                model: openai/${LITELLM_LOCAL_EMBED_MODEL:-bge-m3}
+                api_base: ${LITELLM_LOCAL_EMBED_URL:-http://ollama-gpu.sthings.lab:11434/v1}
+                api_key: unused
+                timeout: ${LITELLM_LOCAL_TIMEOUT:-120}
+              model_info:
+                mode: embedding
+            - model_name: embed-openrouter
+              litellm_params:
+                model: openrouter/${LITELLM_EMBED_MODEL:-baai/bge-m3}
+                api_key: os.environ/OPENROUTER_API_KEY
+              model_info:
+                mode: embedding
+          router_settings:
+            fallbacks:
+              - chat-default: [chat-openrouter]
+              - embed-default: [embed-openrouter]
+          litellm_settings:
+            num_retries: 1
+            request_timeout: ${LITELLM_REQUEST_TIMEOUT:-300}
+            # OpenRouter refuses parameters a model does not know.
+            drop_params: true
+          general_settings:
+            # Model list lives in git only, not in the database.
+            store_model_in_db: false
+            database_connection_pool_limit: ${LITELLM_DB_POOL:-5}
