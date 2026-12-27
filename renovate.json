@@ -173,6 +173,16 @@
       "allowedVersions": "<=16.7.27"
     },
     {
+      "description": "Hold kata-deploy below 4.4.0. Kata 4.4.0 raises the minimum containerd to 2.3, RKE2 1.35 ships 2.2.x; see infra/kata/README.md. Raise it together with the RKE2 version of the clusters that run it.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/kata-containers/kata-deploy-charts/kata-deploy"
+      ],
+      "allowedVersions": "<4.4.0"
+    },
+    {
       "description": "Group the crossplane-contrib packages so a registry change arrives as one reviewable PR. THE REGISTRY IS NOT INTERCHANGEABLE: each package here is on the registry the installed Configurations declare for it, and Crossplane keys its lock on the source string -- the other spelling of the same image reads as a missing dependency. Do not 'tidy' these onto one registry; that has to start in the packages' own dependsOn.",
       "matchDatasources": [
         "docker"

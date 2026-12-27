@@ -1,0 +1,31 @@
+---
+# Kata Containers (chart kata-deploy): pods with `runtimeClassName: kata` run in
+# their own micro-VM. The chart's install job writes to the labelled nodes and
+# RESTARTS their RKE2/k3s service -- see README.md.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kata-deploy
+  namespace: kata-system
+spec:
+  interval: 1h
+  # The install job runs as a Helm hook and counts against this timeout.
+  timeout: 15m
+  chart:
+    spec:
+      chart: kata-deploy
+      # 4.3.1, not 4.4.0: 4.4.0 raises the minimum containerd to 2.3, RKE2 1.35
+      # ships 2.2.x. renovate.json holds it below 4.4.0 for the same reason.
+      # renovate: datasource=docker depName=ghcr.io/kata-containers/kata-deploy-charts/kata-deploy
+      version: ${KATA_VERSION:-4.3.1}
+      sourceRef:
+        kind: HelmRepository
+        name: kata-containers
+        namespace: kata-system
+      interval: 12h
+  valuesFrom:
+    - kind: ConfigMap
+      name: kata-deploy-values
+  # Wins over valuesFrom.
+  values:
+    k8sDistribution: ${KATA_K8S_DISTRIBUTION:-rke2}

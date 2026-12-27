@@ -1,0 +1,10 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: kata-containers
+  namespace: kata-system
+spec:
+  type: oci
+  interval: 24h
+  url: oci://ghcr.io/kata-containers/kata-deploy-charts

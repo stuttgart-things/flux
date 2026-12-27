@@ -1,0 +1,17 @@
+---
+# Fixed name and its own file (not in requirements.yaml): kata-test.sh applies
+# it with plain kubectl, so it must not contain substitution variables.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kata-system
+  labels:
+    toolkit.fluxcd.io/tenant: sthings-team
+    # The per-node install job writes to the host (/opt/kata, the containerd
+    # config) and restarts the RKE2/k3s service.
+    pod-security.kubernetes.io/enforce: privileged
+  annotations:
+    # `helm uninstall` cleans the nodes with a hook Job in this namespace.
+    # Pruned together with the HelmRelease, the namespace would already be
+    # terminating and refuse that Job; Kata would stay on the nodes.
+    kustomize.toolkit.fluxcd.io/prune: disabled
