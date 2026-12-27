@@ -1,0 +1,26 @@
+# Values of the chart kata-deploy.
+#
+# Which containerd directory the installer writes to and which service it
+# restarts: rke2 or k3s. With a wrong value the installer stops before it
+# changes the node.
+k8sDistribution: rke2
+
+# RuntimeClass `kata` = the default shim, beside `kata-qemu-runtime-rs`. The
+# test manifests use `kata`, so changing the hypervisor does not touch them.
+runtimeClasses:
+  createDefault: true
+
+# QEMU only. runtime-rs is the default since Kata 4.0, the Go runtime
+# (shim `qemu`) is deprecated.
+shims:
+  disableAll: true
+  qemu-runtime-rs:
+    enabled: true
+    supportedArches:
+      - amd64
+
+# Only nodes that are known to have /dev/kvm. Without a labelled node the
+# install fails after 2 minutes, so label first:
+# kubectl label node <node> stuttgart-things.com/kata=true
+nodeSelector:
+  stuttgart-things.com/kata: "true"
