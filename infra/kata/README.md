@@ -4,10 +4,11 @@
 `kata-deploy`: a pod with `runtimeClassName: kata` runs in its own QEMU micro-VM
 with its own kernel.
 
-**Not yet run on a cluster.** The pre-test is
-[stuttgart-things#5771](https://github.com/stuttgart-things/stuttgart-things/issues/5771);
-its manifests and script are in `tests/kata` there. Checked so far: the chart
-renders with these values and all its images exist.
+Tested 2026-12-27 on a single-node RKE2 v1.35.10 VM, installed with Helm and
+this `values.yaml`, **not yet through Flux**:
+[stuttgart-things#5878](https://github.com/stuttgart-things/stuttgart-things/pull/5878)
+has the results, `tests/kata` there the manifests and the script. An idle Kata pod
+took about 190 MiB and 6 s to start, against 1 s with runc.
 
 ## Before you install
 
