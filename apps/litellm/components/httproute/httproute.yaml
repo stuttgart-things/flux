@@ -9,7 +9,7 @@ spec:
     - name: ${GATEWAY_NAME:-cilium-gateway}
       namespace: ${GATEWAY_NAMESPACE:-default}
   hostnames:
-    - ${LITELLM_HOSTNAME:-llm}.${INGRESS_DOMAIN:-example.com}
+    - "${LITELLM_HOSTNAME:-llm}.${INGRESS_DOMAIN}"
   rules:
     - matches:
         - path:

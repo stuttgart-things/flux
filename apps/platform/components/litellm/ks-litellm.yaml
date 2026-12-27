@@ -1,0 +1,68 @@
+---
+# LiteLLM, the LLM gateway → ./apps/litellm
+#
+# The HTTPRoute is NOT in this Kustomization: it is litellm-httproute
+# (ks-litellm-httproute.yaml), which waits for this one.
+#
+# REQUIRES the Secret below and a database. The database is not created here:
+# it is a PostgresDB order (crossplane-configurations#604) that leaves the
+# Secret LITELLM_DB_SECRET in LITELLM_NAMESPACE. Without it the migration hook
+# cannot start and the install fails after its retries.
+#
+# Do not run it on ollama-gpu: the fallback would go down with the GPU VM.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: litellm
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+    kustomization.stuttgart-things.com/bundle: apps-platform
+spec:
+  interval: 1h
+  retryInterval: 1m
+  # Above the release's own 15m: the first install migrates the database.
+  timeout: 20m
+  force: false
+  prune: true
+  suspend: ${LITELLM_SUSPEND:-false}
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ${APPS_SOURCE:-flux-apps}
+  path: ./apps/litellm
+  components:
+    # WHICH MODELS: models-openrouter, or models-ollama-gpu (local first,
+    # OpenRouter as the fallback).
+    - ./components/${LITELLM_MODELS:-models-openrouter}
+  postBuild:
+    substitute:
+      # NOT here: LITELLM_REPLICAS, LITELLM_DB_POOL, LITELLM_REQUEST_TIMEOUT and
+      # LITELLM_LOCAL_TIMEOUT. A bare number is no string once kustomize dropped
+      # its quotes (hack/check-substitute-strings.py), so they keep the defaults
+      # of ./apps/litellm; patch this Kustomization to change one.
+      LITELLM_NAMESPACE: "${LITELLM_NAMESPACE:-litellm}"
+      # renovate: datasource=docker depName=ghcr.io/berriai/litellm/chart/litellm
+      LITELLM_VERSION: "${LITELLM_VERSION:-1.115.1}"
+      LITELLM_DB_SECRET: "${LITELLM_DB_SECRET:-postgres-litellm}"
+      LITELLM_DB_URL_KEY: "${LITELLM_DB_URL_KEY:-uri}"
+      LITELLM_CPU_REQUEST: "${LITELLM_CPU_REQUEST:-250m}"
+      LITELLM_MEMORY_REQUEST: "${LITELLM_MEMORY_REQUEST:-1Gi}"
+      LITELLM_MEMORY_LIMIT: "${LITELLM_MEMORY_LIMIT:-4Gi}"
+      LITELLM_CHAT_MODEL: "${LITELLM_CHAT_MODEL:-nvidia/nemotron-3-super-120b-a12b:free}"
+      LITELLM_EMBED_MODEL: "${LITELLM_EMBED_MODEL:-baai/bge-m3}"
+      # ---- models-openrouter ---------------------------------------------
+      LITELLM_CHAT_FALLBACK_MODEL: "${LITELLM_CHAT_FALLBACK_MODEL:-google/gemma-4-31b-it:free}"
+      # ---- models-ollama-gpu ---------------------------------------------
+      LITELLM_LOCAL_CHAT_MODEL: "${LITELLM_LOCAL_CHAT_MODEL:-bonsai-27b}"
+      LITELLM_LOCAL_CHAT_URL: "${LITELLM_LOCAL_CHAT_URL:-http://ollama-gpu.sthings.lab:8080/v1}"
+      LITELLM_LOCAL_EMBED_MODEL: "${LITELLM_LOCAL_EMBED_MODEL:-bge-m3}"
+      LITELLM_LOCAL_EMBED_URL: "${LITELLM_LOCAL_EMBED_URL:-http://ollama-gpu.sthings.lab:11434/v1}"
+    substituteFrom:
+      # substituteFrom-keys: LITELLM_MASTER_KEY, LITELLM_OPENROUTER_API_KEY, LITELLM_SALT_KEY
+      # optional: false guards the SOURCE, not the KEYS: a key the Secret does
+      # not carry is substituted as an empty string, with no error. See #331.
+      - kind: Secret
+        name: ${LITELLM_SECRET:-litellm-secrets}
+        optional: false

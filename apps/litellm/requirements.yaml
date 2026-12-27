@@ -3,6 +3,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: ${LITELLM_NAMESPACE:-litellm}
+  labels:
+    toolkit.fluxcd.io/tenant: sthings-team
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
@@ -12,7 +14,7 @@ metadata:
 spec:
   type: oci
   interval: 24h
-  url: ${LITELLM_CHART_URL:-oci://ghcr.io/berriai/litellm/chart}
+  url: oci://ghcr.io/berriai/litellm/chart
 ---
 # Values come from a SOPS Secret through postBuild.substituteFrom (README).
 apiVersion: v1

@@ -1,0 +1,11 @@
+---
+# litellm -- the LLM gateway, plus its HTTPRoute applied after it
+# (litellm-httproute).
+#
+# REQUIRES cilium-gateway from the infra bundle, a Secret with the keys, and
+# the ordered database: its Secret must exist in LITELLM_NAMESPACE first.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ks-litellm.yaml
+  - ks-litellm-httproute.yaml

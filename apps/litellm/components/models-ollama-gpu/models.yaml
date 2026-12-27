@@ -8,7 +8,7 @@ metadata:
     # A model change upgrades the release right away (Flux >= 2.7).
     reconcile.fluxcd.io/watch: Enabled
 data:
-  values.yaml: |
+  values.yaml: | # pragma: allowlist secret
     gateway:
       config:
         create: true

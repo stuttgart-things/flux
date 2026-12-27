@@ -6,16 +6,19 @@ metadata:
   namespace: ${LITELLM_NAMESPACE:-litellm}
 spec:
   interval: 30m
-  # The chart migrates the database in a pre-install hook.
+  # The chart migrates the database in a pre-install/pre-upgrade hook.
   timeout: 15m
   chart:
     spec:
       chart: litellm
-      version: ${LITELLM_CHART_VERSION:-1.115.1}
+      # Also the image: the chart runs its appVersion.
+      # renovate: datasource=docker depName=ghcr.io/berriai/litellm/chart/litellm
+      version: ${LITELLM_VERSION:-1.115.1}
       sourceRef:
         kind: HelmRepository
         name: litellm
-      interval: 24h
+        namespace: ${LITELLM_NAMESPACE:-litellm}
+      interval: 12h
   install:
     remediation:
       retries: 3
@@ -32,12 +35,9 @@ spec:
     fullnameOverride: litellm
     monolith:
       enabled: true
-    image:
-      repository: ${LITELLM_IMAGE_REPOSITORY:-ghcr.io/berriai/litellm}
-      tag: ${LITELLM_IMAGE_TAG:-v1.115.1}
     masterKey:
-      secretName: litellm-master-key-secret
-      secretKey: master-key
+      secretName: litellm-master-key-secret # pragma: allowlist secret
+      secretKey: master-key # pragma: allowlist secret
     # Ordered database (PostgresDB, crossplane-configurations#604). The Secret
     # is in this namespace; its `uri` carries host, database and sslmode.
     database:
@@ -45,8 +45,11 @@ spec:
         passwordSecret:
           name: ${LITELLM_DB_SECRET:-postgres-litellm}
           urlKey: ${LITELLM_DB_URL_KEY:-uri}
+    # The hook needs only the database Secret, no Secret or ConfigMap of this
+    # app. Its deadline (chart default 30m) must stay below the timeout above.
     migrationJob:
       enabled: true
+      activeDeadlineSeconds: 600
     gateway:
       replicaCount: ${LITELLM_REPLICAS:-1}
       # More than one replica needs Redis for shared rate limits.
@@ -54,6 +57,10 @@ spec:
         enabled: false
       envSecrets:
         - litellm-env
+      # A changed model list restarts the pod by itself (checksum in the chart).
+      # A changed Secret (keys, database password) needs infra/reloader.
+      deploymentAnnotations:
+        secret.reloader.stakater.com/auto: "true"
       resources:
         requests:
           cpu: ${LITELLM_CPU_REQUEST:-250m}

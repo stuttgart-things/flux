@@ -18,15 +18,20 @@ with it.
 
 - **Database**, not part of this app: a `PostgresDB` order
   (crossplane-configurations#604) with `database: litellm` and
-  `app.namespace: litellm`. It creates the Secret `postgres-litellm`; the release
+  `app.namespace: litellm`. It creates the Secret `postgres-litellm`; the release <!-- pragma: allowlist secret -->
   reads its `uri`. The order's `host` is a Service name, so Postgres has to run on
   **the same cluster**. The Secret must exist before the first install.
 - **Secret** `litellm-secrets` in `flux-system`, SOPS-encrypted (below).
 - A Gateway for the route.
+- `infra/reloader`, optional: without it, restart the pod by hand after a key or
+  the database password changed. A changed model list restarts it by itself.
 
 ## Example
 
-LabUL, OpenRouter only:
+In the [`apps/platform`](../platform) bundle: component `litellm`, with
+`LITELLM_MODELS` as `models-openrouter` (default) or `models-ollama-gpu`.
+
+On its own, LabUL, OpenRouter only:
 
 ```yaml
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -129,9 +134,7 @@ Virtual keys per app (budget, rate limit) are created in the UI or with
 | Variable | Default |
 |---|---|
 | `LITELLM_NAMESPACE` | `litellm` |
-| `LITELLM_CHART_URL` | `oci://ghcr.io/berriai/litellm/chart` |
-| `LITELLM_CHART_VERSION` | `1.115.1` |
-| `LITELLM_IMAGE_REPOSITORY`, `LITELLM_IMAGE_TAG` | `ghcr.io/berriai/litellm`, `v1.115.1` |
+| `LITELLM_VERSION` | `1.115.1` (the chart; the image is its appVersion) |
 | `LITELLM_DB_SECRET`, `LITELLM_DB_URL_KEY` | `postgres-litellm`, `uri` |
 | `LITELLM_DB_POOL` | `5` (an order allows 20 connections by default) |
 | `LITELLM_REPLICAS` | `1` (more need Redis for shared limits) |
@@ -143,9 +146,10 @@ Virtual keys per app (budget, rate limit) are created in the UI or with
 | `LITELLM_LOCAL_CHAT_MODEL`, `LITELLM_LOCAL_CHAT_URL` (ollama-gpu) | `bonsai-27b`, `http://ollama-gpu.sthings.lab:8080/v1` |
 | `LITELLM_LOCAL_EMBED_MODEL`, `LITELLM_LOCAL_EMBED_URL` (ollama-gpu) | `bge-m3`, `http://ollama-gpu.sthings.lab:11434/v1` |
 | `LITELLM_LOCAL_TIMEOUT` (ollama-gpu) | `120` (seconds) |
-| `LITELLM_HOSTNAME`, `INGRESS_DOMAIN` (route) | `llm`, `example.com` |
+| `LITELLM_HOSTNAME`, `INGRESS_DOMAIN` (route) | `llm`, none (required) |
 | `GATEWAY_NAME`, `GATEWAY_NAMESPACE` (route) | `cilium-gateway`, `default` |
 | `LITELLM_ROUTE_TIMEOUT` (route) | `600s` |
 
 The chart is the new `litellm` chart (single image, `monolith`), not the retired
-`litellm-helm`.
+`litellm-helm`. It migrates the database in a Job before every install and
+upgrade; the first one takes a few minutes.

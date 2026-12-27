@@ -32,6 +32,7 @@ apps/platform/
     ├── uptime-kuma/ → ./apps/uptime-kuma (requires cilium-gateway, trust-manager, a StorageClass)
     ├── k8sgpt-operator/ → ./apps/k8sgpt-operator, then ./apps/k8sgpt-operator/scan
     │                  (no requirements; K8sGPT without AI, one Result CR per finding)
+    ├── litellm/     → ./apps/litellm     (requires cilium-gateway, an ordered database + a Secret; route: litellm-httproute)
     ├── run-things/  → ./apps/run-things  (requires cilium-gateway)
     ├── clusterscope/ → ./apps/clusterscope (requires cilium-gateway, a git repo + git-sync-auth)
     ├── clusterscope-labview/ → ./apps/clusterscope (instead of clusterscope: Vault kubeconfigs + git token, config, probes)
@@ -185,7 +186,7 @@ how a platform delivers things. A consumer that selected
 ## The apps that need a Secret you must supply
 
 `rancher`, `minio`, `backstage`, `redis-stack`, `harbor`, `keycloak`,
-`openldap`, `infisical` and `zitadel` use
+`openldap`, `infisical`, `zitadel` and `litellm` use
 `substituteFrom` with `optional: false`. That is on purpose: left optional, Flux proceeds with the
 variables unset and installs a MinIO with an empty admin password, and reports
 success.
