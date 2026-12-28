@@ -50,7 +50,7 @@ spec:
       LITELLM_CPU_REQUEST: "${LITELLM_CPU_REQUEST:-250m}"
       LITELLM_MEMORY_REQUEST: "${LITELLM_MEMORY_REQUEST:-1Gi}"
       LITELLM_MEMORY_LIMIT: "${LITELLM_MEMORY_LIMIT:-4Gi}"
-      LITELLM_CHAT_MODEL: "${LITELLM_CHAT_MODEL:-nvidia/nemotron-3-super-120b-a12b:free}"
+      LITELLM_CHAT_MODEL: "${LITELLM_CHAT_MODEL:-openrouter/free}"
       LITELLM_EMBED_MODEL: "${LITELLM_EMBED_MODEL:-baai/bge-m3}"
       # ---- models-openrouter ---------------------------------------------
       LITELLM_CHAT_FALLBACK_MODEL: "${LITELLM_CHAT_FALLBACK_MODEL:-google/gemma-4-31b-it:free}"

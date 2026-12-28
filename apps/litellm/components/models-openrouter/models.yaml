@@ -16,7 +16,7 @@ data:
           model_list:
             - model_name: chat-default
               litellm_params:
-                model: openrouter/${LITELLM_CHAT_MODEL:-nvidia/nemotron-3-super-120b-a12b:free}
+                model: openrouter/${LITELLM_CHAT_MODEL:-openrouter/free}
                 api_key: os.environ/OPENROUTER_API_KEY
             - model_name: chat-openrouter-fallback
               litellm_params:

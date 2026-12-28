@@ -140,7 +140,7 @@ Virtual keys per app (budget, rate limit) are created in the UI or with
 | `LITELLM_REPLICAS` | `1` (more need Redis for shared limits) |
 | `LITELLM_CPU_REQUEST`, `LITELLM_MEMORY_REQUEST`, `LITELLM_MEMORY_LIMIT` | `250m`, `1Gi`, `4Gi` |
 | `LITELLM_REQUEST_TIMEOUT` | `300` (seconds) |
-| `LITELLM_CHAT_MODEL` | `nvidia/nemotron-3-super-120b-a12b:free` |
+| `LITELLM_CHAT_MODEL` | `openrouter/free` (picks a random free model per request; a fixed `:free` model can disappear without notice) |
 | `LITELLM_CHAT_FALLBACK_MODEL` (openrouter) | `google/gemma-4-31b-it:free` |
 | `LITELLM_EMBED_MODEL` | `baai/bge-m3` |
 | `LITELLM_LOCAL_CHAT_MODEL`, `LITELLM_LOCAL_CHAT_URL` (ollama-gpu) | `bonsai-27b`, `http://ollama-gpu.sthings.lab:8080/v1` |
