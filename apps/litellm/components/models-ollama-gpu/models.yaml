@@ -25,6 +25,12 @@ data:
               litellm_params:
                 model: openrouter/${LITELLM_CHAT_MODEL:-openrouter/free}
                 api_key: os.environ/OPENROUTER_API_KEY
+            # Fixed, larger models for summaries and RAG: chat-default may answer
+            # from a tiny one.
+            - model_name: chat-quality
+              litellm_params:
+                model: openrouter/${LITELLM_QUALITY_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
+                api_key: os.environ/OPENROUTER_API_KEY
             # Local and fallback must be the SAME embedding model, or the
             # vectors do not fit together.
             - model_name: embed-default
@@ -41,9 +47,18 @@ data:
                 api_key: os.environ/OPENROUTER_API_KEY
               model_info:
                 mode: embedding
+            # Named after the model (1536 dimensions, paid), for consumers whose
+            # index was built with it, such as Backstage.
+            - model_name: embed-openai-small
+              litellm_params:
+                model: openrouter/openai/text-embedding-3-small
+                api_key: os.environ/OPENROUTER_API_KEY
+              model_info:
+                mode: embedding
           router_settings:
             fallbacks:
               - chat-default: [chat-openrouter]
+              - chat-quality: [chat-default, chat-openrouter]
               - embed-default: [embed-openrouter]
           litellm_settings:
             num_retries: 1

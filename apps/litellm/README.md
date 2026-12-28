@@ -7,7 +7,9 @@ it is set here.
 | Alias | `components/models-openrouter` | `components/models-ollama-gpu` |
 |---|---|---|
 | `chat-default` | OpenRouter, then a second OpenRouter model | `bonsai-27b` on ollama-gpu, then OpenRouter |
+| `chat-quality` | OpenRouter Nemotron 3 Ultra, then the two models of `chat-default` | the same model, then `chat-default` |
 | `embed-default` | OpenRouter `baai/bge-m3` | `bge-m3` on ollama-gpu, then OpenRouter `baai/bge-m3` |
+| `embed-openai-small` | OpenRouter `openai/text-embedding-3-small`, paid, no fallback | the same |
 
 Pick exactly **one** models component. Swapping it is how the Harvester lab
 switches to OpenRouter only. Another embedding model means re-indexing every
@@ -129,6 +131,13 @@ A missing key is substituted as an empty string, without an error.
 Virtual keys per app (budget, rate limit) are created in the UI or with
 `POST /key/generate`. They live in the database, not in git.
 
+## Guardrail
+
+`mask-credentials` (LiteLLM's built-in content filter, in `release.yaml`) masks
+API keys, tokens and private keys in every request before it leaves for a
+provider. It knows patterns, not meaning: a password in a sentence passes. On for
+everyone; different rules per key or team need a LiteLLM Enterprise licence.
+
 ## Variables
 
 | Variable | Default |
@@ -142,6 +151,7 @@ Virtual keys per app (budget, rate limit) are created in the UI or with
 | `LITELLM_REQUEST_TIMEOUT` | `300` (seconds) |
 | `LITELLM_CHAT_MODEL` | `openrouter/free` (picks a random free model per request; a fixed `:free` model can disappear without notice) |
 | `LITELLM_CHAT_FALLBACK_MODEL` (openrouter) | `google/gemma-4-31b-it:free` |
+| `LITELLM_QUALITY_MODEL` | `nvidia/nemotron-3-ultra-550b-a55b:free` |
 | `LITELLM_EMBED_MODEL` | `baai/bge-m3` |
 | `LITELLM_LOCAL_CHAT_MODEL`, `LITELLM_LOCAL_CHAT_URL` (ollama-gpu) | `bonsai-27b`, `http://ollama-gpu.sthings.lab:8080/v1` |
 | `LITELLM_LOCAL_EMBED_MODEL`, `LITELLM_LOCAL_EMBED_URL` (ollama-gpu) | `bge-m3`, `http://ollama-gpu.sthings.lab:11434/v1` |
