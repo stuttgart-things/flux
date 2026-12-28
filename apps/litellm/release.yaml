@@ -51,6 +51,45 @@ spec:
       enabled: true
       activeDeadlineSeconds: 600
     gateway:
+      config:
+        proxy_config:
+          # Masks credentials in every request before it leaves for a provider;
+          # free ones may store prompts. A safety net, not a permission to send
+          # secrets. Not the prebuilt aws_secret_key: it matches any 40
+          # characters, so also git commits. No IP addresses: alerts need them.
+          guardrails:
+            - guardrail_name: mask-credentials
+              litellm_params:
+                guardrail: litellm_content_filter
+                mode: pre_call
+                default_on: true
+                patterns:
+                  - { pattern_type: prebuilt, pattern_name: aws_access_key, action: MASK }
+                  - { pattern_type: prebuilt, pattern_name: slack_token, action: MASK }
+                  - { pattern_type: prebuilt, pattern_name: anthropic_api_key, action: MASK }
+                  - { pattern_type: prebuilt, pattern_name: gemini_api_key, action: MASK }
+                  - { pattern_type: prebuilt, pattern_name: generic_api_key, action: MASK }
+                  - pattern_type: regex
+                    name: github_token
+                    pattern: '\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})'
+                    action: MASK
+                  # OpenAI, OpenRouter, LiteLLM.
+                  - pattern_type: regex
+                    name: sk_key
+                    pattern: '\bsk-[A-Za-z0-9_-]{20,}'
+                    action: MASK
+                  - pattern_type: regex
+                    name: vault_token
+                    pattern: '\bhv[sbr]\.[A-Za-z0-9_-]{20,}'
+                    action: MASK
+                  - pattern_type: regex
+                    name: age_key
+                    pattern: 'AGE-SECRET-KEY-1[A-Z0-9]{50,}'
+                    action: MASK
+                  - pattern_type: regex
+                    name: private_key
+                    pattern: '-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----'
+                    action: MASK
       replicaCount: ${LITELLM_REPLICAS:-1}
       # More than one replica needs Redis for shared rate limits.
       hpa:

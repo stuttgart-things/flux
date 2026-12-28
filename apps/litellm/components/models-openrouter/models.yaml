@@ -22,6 +22,12 @@ data:
               litellm_params:
                 model: openrouter/${LITELLM_CHAT_FALLBACK_MODEL:-google/gemma-4-31b-it:free}
                 api_key: os.environ/OPENROUTER_API_KEY
+            # Fixed, larger models for summaries and RAG: chat-default may answer
+            # from a tiny one.
+            - model_name: chat-quality
+              litellm_params:
+                model: openrouter/${LITELLM_QUALITY_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
+                api_key: os.environ/OPENROUTER_API_KEY
             # Another embedding model means re-indexing every consumer.
             - model_name: embed-default
               litellm_params:
@@ -29,9 +35,18 @@ data:
                 api_key: os.environ/OPENROUTER_API_KEY
               model_info:
                 mode: embedding
+            # Named after the model (1536 dimensions, paid), for consumers whose
+            # index was built with it, such as Backstage.
+            - model_name: embed-openai-small
+              litellm_params:
+                model: openrouter/openai/text-embedding-3-small
+                api_key: os.environ/OPENROUTER_API_KEY
+              model_info:
+                mode: embedding
           router_settings:
             fallbacks:
               - chat-default: [chat-openrouter-fallback]
+              - chat-quality: [chat-openrouter-fallback, chat-default]
           litellm_settings:
             num_retries: 1
             request_timeout: ${LITELLM_REQUEST_TIMEOUT:-300}
