@@ -61,6 +61,15 @@ spec:
       # A changed Secret (keys, database password) needs infra/reloader.
       deploymentAnnotations:
         secret.reloader.stakater.com/auto: "true"
+      # LiteLLM needs about 95s to start, the chart's liveness probe kills it
+      # after 85-100s. Up to 5 minutes before that probe counts.
+      startupProbe:
+        httpGet:
+          path: /health/liveliness
+          port: http
+        periodSeconds: 10
+        timeoutSeconds: 10
+        failureThreshold: 30
       resources:
         requests:
           cpu: ${LITELLM_CPU_REQUEST:-250m}
