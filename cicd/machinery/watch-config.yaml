@@ -262,6 +262,22 @@ data:
             { "label": "Message",   "path": "status.message" }
           ]
         },
+        "MicroVM": {
+          "group": "resources.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "microvms",
+          "statusFields": [
+            "status.message"
+          ],
+          "infoFields": [
+            { "label": "URL",     "path": "status.url" },
+            { "label": "Size",    "path": "spec.size" },
+            { "label": "Cluster", "path": "spec.clusterName" },
+            { "label": "Hosts",   "path": "spec.allowedHosts" },
+            { "label": "Owner",   "path": "spec.owner" },
+            { "label": "Message", "path": "status.message" }
+          ]
+        },
         "AnsibleRun": {
           "group": "resources.stuttgart-things.com",
           "version": "v1alpha1",
