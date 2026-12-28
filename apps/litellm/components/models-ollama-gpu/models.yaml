@@ -29,7 +29,7 @@ data:
             # from a tiny one.
             - model_name: chat-quality
               litellm_params:
-                model: openrouter/${LITELLM_QUALITY_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
+                model: openrouter/${LITELLM_QUALITY_MODEL:-z-ai/glm-5.3:free}
                 api_key: os.environ/OPENROUTER_API_KEY
             # Local and fallback must be the SAME embedding model, or the
             # vectors do not fit together.

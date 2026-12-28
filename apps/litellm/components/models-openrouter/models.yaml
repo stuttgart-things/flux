@@ -26,7 +26,7 @@ data:
             # from a tiny one.
             - model_name: chat-quality
               litellm_params:
-                model: openrouter/${LITELLM_QUALITY_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
+                model: openrouter/${LITELLM_QUALITY_MODEL:-z-ai/glm-5.3:free}
                 api_key: os.environ/OPENROUTER_API_KEY
             # Another embedding model means re-indexing every consumer.
             - model_name: embed-default
