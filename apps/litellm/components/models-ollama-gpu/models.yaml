@@ -23,7 +23,7 @@ data:
                 timeout: ${LITELLM_LOCAL_TIMEOUT:-120}
             - model_name: chat-openrouter
               litellm_params:
-                model: openrouter/${LITELLM_CHAT_MODEL:-nvidia/nemotron-3-super-120b-a12b:free}
+                model: openrouter/${LITELLM_CHAT_MODEL:-openrouter/free}
                 api_key: os.environ/OPENROUTER_API_KEY
             # Local and fallback must be the SAME embedding model, or the
             # vectors do not fit together.
