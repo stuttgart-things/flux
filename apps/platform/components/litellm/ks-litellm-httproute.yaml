@@ -1,0 +1,39 @@
+---
+# litellm-httproute -- the HTTPRoute for litellm
+# → ./apps/litellm/components/httproute
+#
+# A Kustomization of its own that waits for litellm, because Cilium resolves a
+# route's backendRefs once: applied before its Service exists, a route serves
+# HTTP 500 for good. Same split as minio-httproute.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: litellm-httproute
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+    kustomization.stuttgart-things.com/bundle: apps-platform
+spec:
+  dependsOn:
+    - name: litellm
+    - name: cilium-gateway
+  interval: 1h
+  retryInterval: 1m
+  timeout: 5m
+  force: false
+  prune: true
+  suspend: ${LITELLM_SUSPEND:-false}
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ${APPS_SOURCE:-flux-apps}
+  path: ./apps/litellm/components/httproute
+  postBuild:
+    substitute:
+      LITELLM_NAMESPACE: "${LITELLM_NAMESPACE:-litellm}"
+      LITELLM_HOSTNAME: "${LITELLM_HOSTNAME:-llm}"
+      LITELLM_ROUTE_TIMEOUT: "${LITELLM_ROUTE_TIMEOUT:-600s}"
+      INGRESS_DOMAIN: "${INFRA_DOMAIN:-set-INFRA_DOMAIN.invalid}" # REQUIRED
+      GATEWAY_NAME: "${INFRA_GATEWAY_NAME:-cilium-gateway}"
+      GATEWAY_NAMESPACE: "${INFRA_GATEWAY_NAMESPACE:-default}"
