@@ -131,6 +131,34 @@ A missing key is substituted as an empty string, without an error.
 Virtual keys per app (budget, rate limit) are created in the UI or with
 `POST /key/generate`. They live in the database, not in git.
 
+## UI login through ZITADEL (optional)
+
+`components/oidc` adds single sign-on to `/ui`. Apps are not affected, they keep
+their virtual keys (OIDC tokens for API calls need an Enterprise licence). SSO is
+free for up to **5 users**, so let the provider admit only those who need it.
+
+```yaml
+  components:
+    - ./components/models-openrouter
+    - ./components/oidc
+  postBuild:
+    substitute:
+      INGRESS_DOMAIN: my-cluster.example.com
+      LITELLM_OIDC_ISSUER: https://zitadel.example.com
+```
+
+- Client: confidential web app, code flow, redirect `https://<host>/sso/callback`.
+  Its `LITELLM_OIDC_CLIENT_ID` and `LITELLM_OIDC_CLIENT_SECRET` go into
+  `litellm-secrets` **before** the component is switched on: a missing key is an
+  empty string.
+- Role: a **string** claim `litellm_role` in the userinfo with `proxy_admin` or
+  `proxy_admin_viewer`. ZITADEL sends roles as a map, so an action has to set it.
+- CA: the ConfigMap `cluster-trust-bundle` in the namespace (trust-manager). It
+  replaces the built-in CAs, so it must also contain the public ones.
+- Provider down: `/fallback/login`, user `admin`, password = master key.
+
+Not wired into the `apps/platform` bundle.
+
 ## Guardrail
 
 `mask-credentials` (LiteLLM's built-in content filter, in `release.yaml`) masks
@@ -159,6 +187,9 @@ everyone; different rules per key or team need a LiteLLM Enterprise licence.
 | `LITELLM_HOSTNAME`, `INGRESS_DOMAIN` (route) | `llm`, none (required) |
 | `GATEWAY_NAME`, `GATEWAY_NAMESPACE` (route) | `cilium-gateway`, `default` |
 | `LITELLM_ROUTE_TIMEOUT` (route) | `600s` |
+| `LITELLM_OIDC_ISSUER`, `INGRESS_DOMAIN` (oidc) | none (required) |
+| `LITELLM_OIDC_ROLE_CLAIM` (oidc) | `litellm_role` |
+| `LITELLM_TRUST_BUNDLE_CM`, `LITELLM_TRUST_BUNDLE_KEY` (oidc) | `cluster-trust-bundle`, `trust-bundle.pem` |
 
 The chart is the new `litellm` chart (single image, `monolith`), not the retired
 `litellm-helm`. It migrates the database in a Job before every install and
