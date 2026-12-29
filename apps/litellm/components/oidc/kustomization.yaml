@@ -1,0 +1,32 @@
+---
+# Login to the LiteLLM UI through an OIDC provider (ZITADEL). Only the UI: apps
+# keep their virtual keys. Free for up to 5 users, more need an Enterprise
+# licence. Password login stays at /fallback/login (user admin, master key).
+#
+# The provider sends the role as a STRING claim LITELLM_OIDC_ROLE_CLAIM with a
+# LiteLLM role (proxy_admin, proxy_admin_viewer). Without it a new user may only
+# view their own usage.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - secret.yaml
+patches:
+  - target:
+      kind: HelmRelease
+      name: litellm
+    patch: |
+      - op: add
+        path: /spec/values/gateway/envSecrets/-
+        value: litellm-oidc
+      - op: add
+        path: /spec/values/gateway/volumes
+        value:
+          - name: trust-bundle
+            configMap:
+              name: ${LITELLM_TRUST_BUNDLE_CM:-cluster-trust-bundle}
+      - op: add
+        path: /spec/values/gateway/volumeMounts
+        value:
+          - name: trust-bundle
+            mountPath: /etc/ssl/custom
+            readOnly: true
