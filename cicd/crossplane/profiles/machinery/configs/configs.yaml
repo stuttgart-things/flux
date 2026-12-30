@@ -1,6 +1,6 @@
 # GENERATED -- DO NOT EDIT.
 #
-# Source: oci://ghcr.io/stuttgart-things/xplane-crossplane-catalog:0.59.0, profile `machinery`.
+# Source: oci://ghcr.io/stuttgart-things/xplane-crossplane-catalog:0.60.0, profile `machinery`.
 # Regenerate: python3 hack/gen-crossplane-profile.py
 #
 # This is the same list `ManagementPlane` installs, so a cluster built by
@@ -186,6 +186,44 @@ metadata:
   name: upbound-provider-vault
 spec:
   package: xpkg.upbound.io/upbound/provider-vault:v4.0.4
+---
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: crossplane-contrib-provider-http
+spec:
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        spec:
+          containers:
+            - name: package-runtime
+              env:
+                - name: ENABLE_SECRET_CACHE
+                  value: "false"
+                - name: SSL_CERT_DIR
+                  value: /etc/ssl/certs:/etc/ssl/custom
+              volumeMounts:
+                - name: trust-bundle
+                  mountPath: /etc/ssl/custom
+                  readOnly: true
+          volumes:
+            - name: trust-bundle
+              configMap:
+                name: cluster-trust-bundle
+                optional: true
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: crossplane-contrib-provider-http
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/provider-http:v1.0.16
+  runtimeConfigRef:
+    apiVersion: pkg.crossplane.io/v1beta1
+    kind: DeploymentRuntimeConfig
+    name: crossplane-contrib-provider-http
 ---
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
@@ -421,6 +459,13 @@ metadata:
   name: stuttgart-things-crossplane-configurations-micro-vm-host
 spec:
   package: ghcr.io/stuttgart-things/crossplane-configurations/micro-vm-host:v0.1.1
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Configuration
+metadata:
+  name: stuttgart-things-crossplane-configurations-llm-key
+spec:
+  package: ghcr.io/stuttgart-things/crossplane-configurations/llm-key:v0.1.0
 ---
 apiVersion: pkg.crossplane.io/v1
 kind: Configuration
