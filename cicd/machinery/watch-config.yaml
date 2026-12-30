@@ -262,6 +262,24 @@ data:
             { "label": "Message",   "path": "status.message" }
           ]
         },
+        "LLMKey": {
+          "group": "llm.stuttgart-things.com",
+          "version": "v1alpha1",
+          "resource": "llmkeys",
+          "statusFields": [
+            "status.message"
+          ],
+          "infoFields": [
+            { "label": "Type",      "path": "spec.type" },
+            { "label": "Owner",     "path": "spec.owner" },
+            { "label": "Models",    "path": "spec.models" },
+            { "label": "Budget",    "path": "spec.maxBudget" },
+            { "label": "BaseURL",   "path": "status.baseUrl" },
+            { "label": "VaultPath", "path": "status.vaultPath" },
+            { "label": "KeyAlias",  "path": "status.keyAlias" },
+            { "label": "Message",   "path": "status.message" }
+          ]
+        },
         "MicroVM": {
           "group": "resources.stuttgart-things.com",
           "version": "v1alpha1",
