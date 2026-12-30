@@ -35,6 +35,9 @@ rules:
       # PostgresDB (postgres-db Configuration): machinery-order-service follows
       # an order to Ready with it (crossplane-configurations#604)
       - database.stuttgart-things.com
+      # LLMKey (llm-key Configuration): the same for a key order
+      # (stuttgart-things#5935)
+      - llm.stuttgart-things.com
       # VaultSecretSet / AppSecretProfile (watch-config.yaml, harvester#927)
       - vault.stuttgart-things.com
       - secrets.stuttgart-things.com
