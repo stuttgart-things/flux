@@ -259,6 +259,8 @@ data:
             { "label": "VaultPath", "path": "status.vaultPath" },
             { "label": "Retention", "path": "status.backup.retention" },
             { "label": "Archiving", "path": "status.backup.archiving" },
+            { "label": "ServerCAConfigMap", "path": "status.serverCA.configMap" },
+            { "label": "ServerCAKey",       "path": "status.serverCA.key" },
             { "label": "Message",   "path": "status.message" }
           ]
         },
