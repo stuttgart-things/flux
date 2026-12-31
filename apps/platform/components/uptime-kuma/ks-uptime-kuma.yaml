@@ -41,7 +41,7 @@ spec:
       HOSTNAME: "${UPTIME_KUMA_HOSTNAME:-uptime}"
       UPTIME_KUMA_NAMESPACE: "${UPTIME_KUMA_NAMESPACE:-uptime-kuma}"
       # renovate: datasource=helm depName=uptime-kuma registryUrl=https://dirsigler.github.io/uptime-kuma-helm
-      UPTIME_KUMA_VERSION: "${UPTIME_KUMA_VERSION:-4.2.0}"
+      UPTIME_KUMA_VERSION: "${UPTIME_KUMA_VERSION:-4.3.0}"
       # REQUIRED. A PVC that never binds leaves the pod Pending while the
       # HelmRelease reports installed.
       # passthrough-override: the base names `nfs4-csi`, which exists in one lab
