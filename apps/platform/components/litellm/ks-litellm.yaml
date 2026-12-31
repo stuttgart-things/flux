@@ -44,7 +44,7 @@ spec:
       # of ./apps/litellm; patch this Kustomization to change one.
       LITELLM_NAMESPACE: "${LITELLM_NAMESPACE:-litellm}"
       # renovate: datasource=docker depName=ghcr.io/berriai/litellm/chart/litellm
-      LITELLM_VERSION: "${LITELLM_VERSION:-1.115.1}"
+      LITELLM_VERSION: "${LITELLM_VERSION:-1.116.0}"
       LITELLM_DB_SECRET: "${LITELLM_DB_SECRET:-postgres-litellm}"
       LITELLM_DB_URL_KEY: "${LITELLM_DB_URL_KEY:-uri}"
       LITELLM_CPU_REQUEST: "${LITELLM_CPU_REQUEST:-250m}"

@@ -13,7 +13,7 @@ spec:
       chart: litellm
       # Also the image: the chart runs its appVersion.
       # renovate: datasource=docker depName=ghcr.io/berriai/litellm/chart/litellm
-      version: ${LITELLM_VERSION:-1.115.1}
+      version: ${LITELLM_VERSION:-1.116.0}
       sourceRef:
         kind: HelmRepository
         name: litellm
