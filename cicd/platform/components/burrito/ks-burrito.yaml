@@ -44,7 +44,7 @@ spec:
     substitute:
       BURRITO_NAMESPACE: "${BURRITO_NAMESPACE:-burrito-system}"
       # renovate: datasource=docker depName=ghcr.io/padok-team/charts/burrito
-      BURRITO_VERSION: "${BURRITO_VERSION:-0.15.0}"
+      BURRITO_VERSION: "${BURRITO_VERSION:-0.16.0}"
       BURRITO_HOSTNAME: "${BURRITO_HOSTNAME:-burrito}"
       BURRITO_DOMAIN: "${INFRA_DOMAIN:-set-INFRA_DOMAIN.invalid}"
       BURRITO_DRIFT_DETECTION_INTERVAL: "${BURRITO_DRIFT_DETECTION_INTERVAL:-10m}"
