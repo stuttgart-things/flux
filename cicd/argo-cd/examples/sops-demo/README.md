@@ -25,8 +25,8 @@ cd cicd/argo-cd/examples/sops-demo
 
 # 1. Encrypt the plaintext Secret with the cluster age key
 export AGE_PUBLIC_KEY="age19vgzvmpt9tdlcsu8rzaacj397yz8gguz38nsmuy6eeelt5vjsyms542xtm"
-dagger call -m github.com/stuttgart-things/dagger/sops encrypt \
-  --age-key="env:AGE_PUBLIC_KEY" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+  --age-key="env://AGE_PUBLIC_KEY" \
   --plaintext-file="./secret.yaml" \
   --file-extension="yaml" \
   export --path="./secret.enc.yaml"

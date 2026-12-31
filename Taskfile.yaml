@@ -9,7 +9,7 @@ vars:
   DAGGER_CROSSPLANE_MODULE: github.com/stuttgart-things/dagger/crossplane
   DAGGER_CROSSPLANE_MODULE_VERSION: v0.0.2
   DAGGER_DOCKER_MODULE: github.com/stuttgart-things/dagger/docker
-  DAGGER_DOCKER_MODULE_VERSION: v0.143.0
+  DAGGER_DOCKER_MODULE_VERSION: v1.0.0
 
   # Renovate image used by the lint-/check-/preview-renovate tasks.
   # Tracks "latest" on purpose — that is what Mend Cloud runs against this repo.
@@ -123,8 +123,8 @@ tasks:
           --repository-name {{.SOPS_CMP_REPOSITORY}} \
           --registry-url {{.SOPS_CMP_REGISTRY}} \
           --tag {{.SOPS_CMP_TAG}} \
-          --registry-username env:GITHUB_USER \
-          --registry-password env:GITHUB_TOKEN \
+          --registry-username env://GITHUB_USER \
+          --registry-password env://GITHUB_TOKEN \
           --progress plain
 
   lint-renovate:

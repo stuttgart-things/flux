@@ -19,7 +19,7 @@ helmfile apply -f git::https://github.com/stuttgart-things/helm.git@cicd/flux-op
 ## 2. Render FluxInstance with Dagger
 
 ```bash
-dagger call -m github.com/stuttgart-things/dagger/kcl@v0.76.0 run \
+dagger call -m github.com/stuttgart-things/dagger/kcl@v1.0.0 run \
   --oci-source ghcr.io/stuttgart-things/kcl-flux-instance:0.3.3 \
   --parameters "\
 name=flux, \
