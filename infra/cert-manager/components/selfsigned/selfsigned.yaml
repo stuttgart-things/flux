@@ -17,6 +17,12 @@ spec:
   isCA: true
   commonName: ${CERT_MANAGER_CA_NAME:-cluster-ca}
   secretName: ${CERT_MANAGER_CA_SECRET:-cluster-ca-secret}
+  # Long-lived with a fixed key. cert-manager's defaults (90 days, new key on
+  # every renewal) would leave issued certificates unverifiable against the
+  # trust bundle until they are reissued themselves.
+  duration: ${CERT_MANAGER_CA_DURATION:-87600h} # 10 years
+  privateKey:
+    rotationPolicy: Never
   issuerRef:
     name: selfsigned
     kind: ClusterIssuer
