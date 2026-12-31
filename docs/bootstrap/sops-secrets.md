@@ -37,8 +37,8 @@ EOF
 ```bash
 export AGE_PUBLIC_KEY="age1..."
 
-dagger call -m github.com/stuttgart-things/dagger/sops encrypt \
-  --age-key="env:AGE_PUBLIC_KEY" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+  --age-key="env://AGE_PUBLIC_KEY" \
   --plaintext-file="./secret.yaml" \
   --file-extension="yaml" \
   export --path="./secret.enc.yaml"
@@ -50,14 +50,14 @@ dagger call -m github.com/stuttgart-things/dagger/sops encrypt \
 export SOPS_AGE_KEY="AGE-SECRET-KEY-1..."
 
 # View contents
-dagger call -m github.com/stuttgart-things/dagger/sops decrypt \
-  --age-key="env:SOPS_AGE_KEY" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+  --age-key="env://SOPS_AGE_KEY" \
   --encrypted-file="./secret.enc.yaml" \
   contents
 
 # Export to file
-dagger call -m github.com/stuttgart-things/dagger/sops decrypt \
-  --age-key="env:SOPS_AGE_KEY" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+  --age-key="env://SOPS_AGE_KEY" \
   --encrypted-file="./secret.enc.yaml" \
   export --path="./secret.dec.yaml"
 ```

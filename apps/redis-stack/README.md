@@ -31,15 +31,15 @@ Or encrypt via Dagger:
 
 ```bash
 # encrypt
-dagger call -m github.com/stuttgart-things/dagger/sops@v0.82.1 encrypt \
-  --age-key env:AGE_PUB \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+  --age-key env://AGE_PUB \
   --plaintext-file homerun2-secrets.yaml \
   --file-extension yaml \
   export --path=homerun2-secrets.yaml
 
 # decrypt (for verification)
-dagger call -m github.com/stuttgart-things/dagger/sops@v0.82.1 decrypt \
-  --age-key env:SOPS_AGE_KEY \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+  --age-key env://SOPS_AGE_KEY \
   --encrypted-file homerun2-secrets.yaml \
   export --path=/tmp/homerun2-secrets.decrypted.yaml
 ```

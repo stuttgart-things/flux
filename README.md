@@ -273,14 +273,14 @@ Encrypt and decrypt with the Dagger SOPS module and an age key:
 ```bash
 # encrypt
 export AGE_PUBLIC_KEY="age1..."
-dagger call -m github.com/stuttgart-things/dagger/sops encrypt \
-  --age-key="env:AGE_PUBLIC_KEY" --plaintext-file="./secret.yaml" \
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 encrypt \
+  --age-key="env://AGE_PUBLIC_KEY" --plaintext-file="./secret.yaml" \
   --file-extension="yaml" export --path="./secret.enc.yaml"
 
 # decrypt
 export SOPS_AGE_KEY="AGE-SECRET-KEY-1..."
-dagger call -m github.com/stuttgart-things/dagger/sops decrypt \
-  --age-key="env:SOPS_AGE_KEY" --encrypted-file="./secret.enc.yaml" contents
+dagger call -m github.com/stuttgart-things/dagger/sops@v1.0.0 decrypt \
+  --age-key="env://SOPS_AGE_KEY" --encrypted-file="./secret.enc.yaml" contents
 ```
 
 In-cluster alternatives are also bundle components: `external-secrets` (Vault)
