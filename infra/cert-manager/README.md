@@ -132,6 +132,11 @@ SOPS-encrypted in the cluster repo, and never in this repo. Certificates then
 chain to a root that survives a reinstall. `components/selfsigned`'s
 `cluster-ca` does not: it is regenerated with the cluster.
 
+Within the life of a cluster, `cluster-ca` is stable: it is valid for
+`CERT_MANAGER_CA_DURATION` (default `87600h`, 10 years) and keeps its key on
+renewal, so certificates it already issued still verify against the trust
+bundle. A changed duration takes effect at the next renewal, not at once.
+
 | Variable | Default | Purpose |
 |---|---|---|
 | `CERT_MANAGER_CA_FROM_SECRET_ISSUER` | `ca-from-secret` | the ClusterIssuer's name |
