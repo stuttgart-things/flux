@@ -1,0 +1,10 @@
+---
+# pgadmin -- pgAdmin for the databases ordered in the cluster's shared Postgres.
+#
+# REQUIRES cilium-gateway and external-secrets from the infra bundle, the shared
+# CloudNativePG cluster with a server certificate, and an OIDC client in the
+# secret store. See apps/pgadmin/README.md.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ks-pgadmin.yaml

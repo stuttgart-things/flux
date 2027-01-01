@@ -1,0 +1,45 @@
+---
+# pgAdmin → ./apps/pgadmin
+#
+# The HTTPRoute is part of the chart: Helm creates it after the Service.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: pgadmin
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/managed-by: flux
+    kustomization.stuttgart-things.com/type: apps
+    kustomization.stuttgart-things.com/bundle: apps-platform
+spec:
+  dependsOn:
+    - name: cilium-gateway
+    - name: external-secrets
+  interval: 1h
+  retryInterval: 1m
+  timeout: 15m
+  force: false
+  prune: true
+  suspend: ${PGADMIN_SUSPEND:-false}
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ${APPS_SOURCE:-flux-apps}
+  path: ./apps/pgadmin
+  postBuild:
+    # passthrough-complete: a value set on the bundle must reach the child.
+    substitute:
+      PGADMIN_NAMESPACE: "${PGADMIN_NAMESPACE:-pgadmin}"
+      # renovate: datasource=github-tags depName=stuttgart-things/argocd
+      PGADMIN_CHART_TAG: "${PGADMIN_CHART_TAG:-v0.138.0}"
+      PGADMIN_HOSTNAME: "${PGADMIN_HOSTNAME:-pgadmin}"
+      INGRESS_DOMAIN: "${INFRA_DOMAIN:-set-INFRA_DOMAIN.invalid}" # REQUIRED
+      GATEWAY_NAME: "${INFRA_GATEWAY_NAME:-cilium-gateway}"
+      GATEWAY_NAMESPACE: "${INFRA_GATEWAY_NAMESPACE:-default}"
+      PGADMIN_POSTGRES_CLUSTER: "${PGADMIN_POSTGRES_CLUSTER:-shared}"
+      PGADMIN_POSTGRES_NAMESPACE: "${PGADMIN_POSTGRES_NAMESPACE:-postgres-shared}"
+      PGADMIN_OIDC_ISSUER: "${PGADMIN_OIDC_ISSUER:-https://set-PGADMIN_OIDC_ISSUER.invalid}" # REQUIRED
+      PGADMIN_OIDC_SCOPES: "${PGADMIN_OIDC_SCOPES:-openid profile email}"
+      PGADMIN_OIDC_SECRET_STORE: "${PGADMIN_OIDC_SECRET_STORE:-vault-cicd}"
+      PGADMIN_OIDC_SECRET_KEY: "${PGADMIN_OIDC_SECRET_KEY:-set-PGADMIN_OIDC_SECRET_KEY}" # REQUIRED
+      PGADMIN_STORAGE_CLASS: "${PGADMIN_STORAGE_CLASS:-openebs-hostpath}"
