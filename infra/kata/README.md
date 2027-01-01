@@ -50,6 +50,7 @@ spec:
 |---|---|---|
 | `KATA_VERSION` | `4.3.1` | chart version = Kata version |
 | `KATA_K8S_DISTRIBUTION` | `rke2` | or `k3s`; decides where the containerd config goes and which service restarts |
+| `KATA_RECONCILE` | `false` | `true` also installs Kata on nodes labelled later |
 
 Not threaded: the namespace (`kata-system`), the node label and the shims, see
 `values.yaml`. There is no `infra-platform` component yet.
@@ -57,8 +58,9 @@ Not threaded: the namespace (`kata-system`), the node label and the shims, see
 ## Nodes added later
 
 The install job runs only on a Helm install or upgrade. A node labelled later
-gets nothing until the next upgrade; `job.reconcile.enabled: true` in the chart
-values turns on a CronJob that picks such nodes up.
+gets nothing until the next upgrade. With `KATA_RECONCILE: "true"` a CronJob
+looks every 15 minutes and installs Kata on such nodes. It skips nodes that have
+it and removes nothing. Not tested on a cluster yet.
 
 ## Check
 

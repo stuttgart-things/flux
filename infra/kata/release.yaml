@@ -29,3 +29,8 @@ spec:
   # Wins over valuesFrom.
   values:
     k8sDistribution: ${KATA_K8S_DISTRIBUTION:-rke2}
+    # Off: nodes get Kata on a Helm install or upgrade only. On: a CronJob also
+    # installs it on nodes labelled later, every 15 minutes.
+    job:
+      reconcile:
+        enabled: ${KATA_RECONCILE:-false}
