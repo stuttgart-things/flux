@@ -1,0 +1,43 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: pgadmin
+  namespace: ${PGADMIN_NAMESPACE:-pgadmin}
+spec:
+  interval: 30m
+  timeout: 10m
+  chart:
+    spec:
+      chart: ./apps/pgadmin/install
+      sourceRef:
+        kind: GitRepository
+        name: pgadmin-chart
+        namespace: ${PGADMIN_NAMESPACE:-pgadmin}
+      # A new tag may change the chart without a new chart version.
+      reconcileStrategy: Revision
+      interval: 1h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    hostname: "${PGADMIN_HOSTNAME:-pgadmin}.${INGRESS_DOMAIN}"
+    gateway:
+      name: ${GATEWAY_NAME:-cilium-gateway}
+      namespace: ${GATEWAY_NAMESPACE:-default}
+    postgres:
+      cluster: ${PGADMIN_POSTGRES_CLUSTER:-shared}
+      namespace: ${PGADMIN_POSTGRES_NAMESPACE:-postgres-shared}
+    oidc:
+      issuer: ${PGADMIN_OIDC_ISSUER}
+      scopes: ${PGADMIN_OIDC_SCOPES:-openid profile email}
+      secretStore:
+        kind: ClusterSecretStore
+        name: ${PGADMIN_OIDC_SECRET_STORE:-vault-cicd}
+      remoteKey: ${PGADMIN_OIDC_SECRET_KEY}
+    storage:
+      # Local disk: pgAdmin keeps its settings in SQLite, which NFS can corrupt.
+      storageClass: ${PGADMIN_STORAGE_CLASS:-openebs-hostpath}

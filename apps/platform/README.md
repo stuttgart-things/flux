@@ -33,6 +33,7 @@ apps/platform/
     ├── k8sgpt-operator/ → ./apps/k8sgpt-operator, then ./apps/k8sgpt-operator/scan
     │                  (no requirements; K8sGPT without AI, one Result CR per finding)
     ├── litellm/     → ./apps/litellm     (requires cilium-gateway, an ordered database + a Secret; route: litellm-httproute)
+    ├── pgadmin/     → ./apps/pgadmin     (requires cilium-gateway, external-secrets, the shared Postgres + an OIDC client in the store)
     ├── run-things/  → ./apps/run-things  (requires cilium-gateway)
     ├── clusterscope/ → ./apps/clusterscope (requires cilium-gateway, a git repo + git-sync-auth)
     ├── clusterscope-labview/ → ./apps/clusterscope (instead of clusterscope: Vault kubeconfigs + git token, config, probes)
